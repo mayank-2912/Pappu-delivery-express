@@ -854,6 +854,48 @@
     html.reel-mode #btn-reward-revive {
       display: none !important;
     }
+    /* Hidden Bot Mode (?bot=1): hide menus, popups, ads, share, debug & support UI; keep captions and slow-mo replay visuals */
+    html.bot-mode #title-screen,
+    html.bot-mode #tutorial-tip,
+    html.bot-mode #zone-banner,
+    html.bot-mode #ad-banner-wrap,
+    html.bot-mode #interstitial-modal,
+    html.bot-mode #rewarded-modal,
+    html.bot-mode #pause-modal,
+    html.bot-mode #outfits-modal,
+    html.bot-mode #unlock-modal,
+    html.bot-mode #save-share-sheet,
+    html.bot-mode #btn-fullscreen,
+    html.bot-mode #viewport-debug,
+    html.bot-mode #debug-face-box,
+    html.bot-mode #debug-title-box,
+    html.bot-mode #share-debug-replay,
+    html.bot-mode #share-debug-result,
+    html.bot-mode #fail-card-row,
+    html.bot-mode #result-card-row,
+    html.bot-mode #challenge-clip-picker,
+    html.bot-mode #input-player-name,
+    html.bot-mode #btn-challenge-fail,
+    html.bot-mode #btn-challenge-friend,
+    html.bot-mode #btn-share-fail,
+    html.bot-mode #btn-share-fail-gif,
+    html.bot-mode #btn-download-fail,
+    html.bot-mode #btn-result-share,
+    html.bot-mode #btn-result-share-gif,
+    html.bot-mode #btn-result-download,
+    html.bot-mode #btn-reward-health,
+    html.bot-mode #btn-reward-revive,
+    html.bot-mode #challenge-banner,
+    html.bot-mode #reel-countdown,
+    html.bot-mode #reel-watermark,
+    html.bot-mode #toast,
+    html.bot-mode #replay-actions,
+    html.bot-mode #replay-swipe-hint,
+    html.bot-mode .share-debug-line,
+    html.bot-mode .chal-input-row,
+    html.bot-mode .ad-placeholder {
+      display: none !important;
+    }
     #reel-watermark {
       position: absolute;
       right: calc(10px + var(--sar));
@@ -1779,6 +1821,33 @@
   (function() {
     "use strict";
 
+    // Hidden automation bot mode (?bot=1) — zero UI or side effects for normal players
+    const BOT_PARAMS = (() => {
+      try {
+        const sp = new URLSearchParams(location.search);
+        const active = sp.get("bot") === "1";
+        return {
+          active,
+          seed: sp.get("seed") || "",
+          mode: (sp.get("mode") || "random").toLowerCase(),
+          target: (sp.get("target") || "").toLowerCase(),
+          lowfx: sp.get("lowfx") === "1"
+        };
+      } catch (_) {
+        return { active: false, seed: "", mode: "random", target: "", lowfx: false };
+      }
+    })();
+    const IS_BOT = BOT_PARAMS.active;
+    const BOT_LOWFX = IS_BOT && BOT_PARAMS.lowfx;
+    const BOT_DT = 1 / 30;
+    let botRng = Math.random;
+    let botSimTimeMs = 1700000000000;
+    function gRand() { return IS_BOT ? botRng() : Math.random(); }
+    function gNow() { return IS_BOT ? botSimTimeMs : Date.now(); }
+    if (IS_BOT) {
+      try { document.documentElement.classList.add("bot-mode"); } catch (_) {}
+    }
+
     // =========================================================================
     // === CHANGE GAME_URL HERE ===
     // =========================================================================
@@ -1920,8 +1989,8 @@
     function pickNoRepeat(arr, key) {
       if (!arr || !arr.length) return "";
       if (arr.length === 1) return arr[0];
-      let idx = Math.floor(Math.random() * arr.length);
-      if (idx === _lastPickIdx[key]) idx = (idx + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
+      let idx = Math.floor(gRand() * arr.length);
+      if (idx === _lastPickIdx[key]) idx = (idx + 1 + Math.floor(gRand() * (arr.length - 1))) % arr.length;
       _lastPickIdx[key] = idx;
       return arr[idx];
     }
@@ -1995,13 +2064,15 @@
       }
     ];
 
-    // Safe localStorage wrapper
+    // Safe localStorage wrapper (no writes in bot mode)
     const safeStorage = {
       get(key, fallback) {
+        if (IS_BOT) return fallback;
         try { const v = localStorage.getItem("pde_" + key); return v !== null ? JSON.parse(v) : fallback; }
         catch (_) { return fallback; }
       },
       set(key, val) {
+        if (IS_BOT) return;
         try { localStorage.setItem("pde_" + key, JSON.stringify(val)); } catch (_) {}
       }
     };
@@ -2118,6 +2189,7 @@
 
     let toastTimer = 0;
     function showToast(msg, ms = 2200) {
+      if (IS_BOT) return;
       ui.toast.textContent = msg;
       ui.toast.classList.add("visible");
       clearTimeout(toastTimer);
@@ -2160,6 +2232,10 @@
     }
 
     function mountBannerAd() {
+      if (IS_BOT) {
+        try { ui.bannerWrap.classList.remove("active"); ui.bannerSlot.innerHTML = ""; } catch (_) {}
+        return;
+      }
       const cfg = ADS_CONFIG.banner;
       ui.bannerSlot.innerHTML = "";
       if (!cfg || !cfg.enabled) {
@@ -2185,7 +2261,7 @@
     }
 
     function fetchRemoteAdsConfig() {
-      if (!ADS_CONFIG.remoteConfigUrl) return;
+      if (IS_BOT || !ADS_CONFIG.remoteConfigUrl) return;
       try {
         const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
         const t = setTimeout(() => { if (ctrl) ctrl.abort(); }, 3500);
@@ -2204,9 +2280,10 @@
     }
 
     function maybeShowInterstitial(afterClose) {
+      if (IS_BOT) { if (afterClose) afterClose(); return; }
       const cfg = ADS_CONFIG.interstitial;
       const hasCode = !!(cfg && cfg.code && cfg.code.trim());
-      const now = Date.now();
+      const now = gNow();
       const canShow = cfg && cfg.enabled && (hasCode || isAdTest)
         && adsState.crashCount > 0
         && adsState.crashCount % (cfg.everyNCrashes || 3) === 0
@@ -2247,6 +2324,7 @@
 
     function startRewardedAd(onReward) {
       const cfg = ADS_CONFIG.rewarded;
+      if (IS_BOT) return;
       const hasCode = !!(cfg && cfg.code && cfg.code.trim());
       const hasVast = !!(cfg && cfg.vastTag && cfg.vastTag.trim());
       if (!cfg || !cfg.enabled || (!hasCode && !hasVast && !isAdTest)) {
@@ -2869,8 +2947,8 @@
     // THREE.JS RENDERER, SCENE, LIGHTING & TOON GRADIENT
     // =========================================================================
     let renderer, scene, camera;
-    const baseCapDpr = isSoftwareGl ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.5);
-    let qualityLevel = 0; // 0=full, 1=0.8x res, 2=0.65x res+fewer particles, 3=no far shadows
+    const baseCapDpr = (isSoftwareGl || BOT_LOWFX) ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.5);
+    let qualityLevel = BOT_LOWFX ? 3 : 0; // 0=full, 1=0.8x res, 2=0.65x res+fewer particles, 3=no far shadows
     let resScale = 1.0;
 
     try {
@@ -3584,7 +3662,7 @@
     // =========================================================================
     function buildObstacle(type) {
       const g = new THREE.Group();
-      g.userData = { type, halfW: 0.9, halfD: 0.9, height: 1.5, kind: "crash", baseX: 0, phase: Math.random() * 6.28, dodged: false, hit: false, nearMissed: false };
+      g.userData = { type, halfW: 0.9, halfD: 0.9, height: 1.5, kind: "crash", baseX: 0, phase: gRand() * 6.28, dodged: false, hit: false, nearMissed: false };
 
       if (type === "cow") {
         // Gentle sitting cow (NEVER hurt — Pappu bounces comically!)
@@ -3655,7 +3733,7 @@
         head.scale.set(0.68, 0.66, 0.64); head.position.set(0, 1.72, -0.05); addOutline(head, 1.07);
         g.add(frame, fw, rw, torso, head, makeShadow(1.1, 1.8));
         g.userData.halfW = 0.62; g.userData.halfD = 0.85; g.userData.height = 1.9;
-        g.userData.moving = true; g.userData.vx = Math.random() > 0.5 ? 1.4 : -1.4;
+        g.userData.moving = true; g.userData.vx = gRand() > 0.5 ? 1.4 : -1.4;
       } else if (type === "bump") {
         // Speedbreaker
         const m = new THREE.Mesh(G.box, toonMat(0xFFB703));
@@ -3714,7 +3792,7 @@
         g.userData.cutIn = true; g.userData.cutStarted = false; g.userData.warned = false;
       } else if (type === "dancer" || type === "band") {
         // Joyful baraat dancing guest or brass band player
-        const tunicCol = type === "band" ? 0xD32F2F : [0xE91E63, 0xFFB703, 0x00BCD4, 0xAB47BC][Math.floor(Math.random() * 4)];
+        const tunicCol = type === "band" ? 0xD32F2F : [0xE91E63, 0xFFB703, 0x00BCD4, 0xAB47BC][Math.floor(gRand() * 4)];
         const body = new THREE.Mesh(G.box, toonMat(tunicCol));
         body.scale.set(0.72, 1.05, 0.48); body.position.set(0, 0.72, 0); addOutline(body, 1.07);
         const head = new THREE.Mesh(G.box, toonMat(0xE2A670));
@@ -3967,21 +4045,21 @@
     let partCursor = 0;
     const _cTmp = new THREE.Color();
     function spawnBurst(x, y, z, count, hexColors, speed = 5, life = 0.65, size = 1.0, grav = 14) {
-      const cap = qualityLevel >= 2 ? Math.max(2, Math.floor(count * 0.5)) : count;
+      const cap = BOT_LOWFX ? Math.max(1, Math.floor(count * 0.25)) : (qualityLevel >= 2 ? Math.max(2, Math.floor(count * 0.5)) : count);
       for (let i = 0; i < cap; i++) {
         const p = particles[partCursor];
         partCursor = (partCursor + 1) % MAX_PARTS;
         p.alive = true;
-        p.x = x + (Math.random() - 0.5) * 0.6;
-        p.y = y + Math.random() * 0.4;
-        p.z = z + (Math.random() - 0.5) * 0.6;
-        const a = Math.random() * Math.PI * 2;
-        const sp = speed * (0.4 + Math.random() * 0.8);
+        p.x = x + (gRand() - 0.5) * 0.6;
+        p.y = y + gRand() * 0.4;
+        p.z = z + (gRand() - 0.5) * 0.6;
+        const a = gRand() * Math.PI * 2;
+        const sp = speed * (0.4 + gRand() * 0.8);
         p.vx = Math.cos(a) * sp;
-        p.vy = speed * (0.45 + Math.random() * 0.85);
+        p.vy = speed * (0.45 + gRand() * 0.85);
         p.vz = Math.sin(a) * sp;
         p.life = 0;
-        p.maxLife = life * (0.7 + Math.random() * 0.5);
+        p.maxLife = life * (0.7 + gRand() * 0.5);
         p.s = size;
         p.grav = grav;
         const hex = hexColors[i % hexColors.length];
@@ -4196,20 +4274,20 @@
       const isCow = obsKind === "cow" || obsKind === "dog";
       const upForce = isCow ? 12.5 : (obsKind === "dip" ? 8.5 : 10.2);
       const fwdFactor = isCow ? 0.55 : 0.72;
-      const sideKick = (Math.random() - 0.5) * 9.5 + vx * 0.45;
+      const sideKick = (gRand() - 0.5) * 9.5 + vx * 0.45;
 
       ragBodies.torso.velocity.set(sideKick, upForce, vz * fwdFactor);
       ragBodies.head.velocity.set(sideKick * 1.18, upForce * 1.15, vz * (fwdFactor + 0.14));
       ragBodies.torso.angularVelocity.set(
-        6 + Math.random() * 6,
-        (Math.random() - 0.5) * 14,
-        (Math.random() - 0.5) * 10
+        6 + gRand() * 6,
+        (gRand() - 0.5) * 14,
+        (gRand() - 0.5) * 10
       );
-      ragBodies.scooter.velocity.set(-sideKick * 0.5, 5.5 + Math.random() * 3.5, vz * 0.35);
-      ragBodies.scooter.angularVelocity.set(3 + Math.random() * 4, (Math.random() - 0.5) * 7, (Math.random() - 0.5) * 6);
+      ragBodies.scooter.velocity.set(-sideKick * 0.5, 5.5 + gRand() * 3.5, vz * 0.35);
+      ragBodies.scooter.angularVelocity.set(3 + gRand() * 4, (gRand() - 0.5) * 7, (gRand() - 0.5) * 6);
       // Biryani flies safely with a funny high arc!
-      ragBodies.biryani.velocity.set(-sideKick * 0.3, 11.2 + Math.random() * 2.5, vz * 0.48);
-      ragBodies.biryani.angularVelocity.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
+      ragBodies.biryani.velocity.set(-sideKick * 0.3, 11.2 + gRand() * 2.5, vz * 0.48);
+      ragBodies.biryani.angularVelocity.set((gRand() - 0.5) * 9, (gRand() - 0.5) * 9, (gRand() - 0.5) * 9);
 
       ragActive = true;
       ragdollGroup.visible = true;
@@ -4317,6 +4395,7 @@
     }
 
     function tryStartReplayRecording() {
+      if (IS_BOT) return;
       recordedChunks = [];
       recordedBlob = null;
       if (mediaRecorder) { try { mediaRecorder.stop(); } catch (_) {} mediaRecorder = null; }
@@ -4426,6 +4505,7 @@
     // ANIMATED SHARE CARD (MP4-FIRST FOR WHATSAPP + STRICT VALID GIF89a BACKUP)
     // =========================================================================
     const IS_SHARE_DEBUG = (() => {
+      if (IS_BOT) return false;
       try { return new URLSearchParams(location.search).get("debug") === "1"; } catch (_) { return false; }
     })();
 
@@ -5182,6 +5262,7 @@
     }
 
     function startFailCardCapture() {
+      if (IS_BOT) return;
       failCard.gen++;
       stopCardTimers();
       failCard.frames.length = 0;
@@ -5444,6 +5525,9 @@
     }
 
     function recordRunHighlight(score, label) {
+      if (IS_BOT && typeof botRecordHighlight === "function") {
+        botRecordHighlight(label && label.includes("AIR") ? "air" : (label && label.includes("JUGAAD") ? "nearmiss" : "moment"), score, label);
+      }
       const z = ZONES[currentZoneIdx];
       if (!z || z.id === "endless") return;
       if (score <= winClip.bestScore || winClip.ring.length < 3) return;
@@ -5454,6 +5538,7 @@
     }
 
     function startWinGifCapture(stars, pct, score, quoteText) {
+      if (IS_BOT) return;
       failCard.gen++;
       stopCardTimers();
       failCard.frames.length = 0;
@@ -6221,6 +6306,7 @@
     }
 
     function startPreviewAndEncode() {
+      if (IS_BOT) return;
       const row = $("fail-card-row");
       const progEl = $("fail-card-prog-fill");
       if (row) row.classList.add("visible");
@@ -6738,6 +6824,7 @@
     }
 
     function showUnlockModal(outfit) {
+      if (IS_BOT) return;
       try {
         if (!outfit) return;
         currentUnlockOutfit = outfit;
@@ -6813,14 +6900,21 @@
       isDailyMode = daily;
       const z = ZONES[currentZoneIdx];
       applyZoneVisuals(z);
-      if (challengeParam && !daily) {
+      if (IS_BOT) {
+        const s = (botState && botState.seed) ? botState.seed : (BOT_PARAMS.seed || todayKey());
+        activeSeed = hashString(String(s) + "_" + z.id) >>> 0;
+        botRng = mulberry32(activeSeed);
+        rng = botRng;
+      } else if (challengeParam && !daily) {
         activeSeed = challengeParam.seed >>> 0;
+        rng = mulberry32(activeSeed);
       } else if (daily) {
         activeSeed = hashString(todayKey() + "_" + z.id) >>> 0;
+        rng = mulberry32(activeSeed);
       } else {
-        activeSeed = ((Math.random() * 0xFFFFFFFF) >>> 0) || 12345;
+        activeSeed = ((gRand() * 0xFFFFFFFF) >>> 0) || 12345;
+        rng = mulberry32(activeSeed);
       }
-      rng = mulberry32(activeSeed);
       refreshTitleMeta();
     }
 
@@ -6997,7 +7091,7 @@
       } else if (obsKind === "dip") {
         audio.splash(); audio.crash(); showFloatSticker("SPLASH!!", 50, 40, "#29B6F6");
       } else {
-        audio.crash(); showFloatSticker(["BOING!", "OOPS!", "ARRE YAAR!", "DHAM!"][Math.floor(Math.random() * 4)], 50, 40, "#FF5252");
+        audio.crash(); showFloatSticker(["BOING!", "OOPS!", "ARRE YAAR!", "DHAM!"][Math.floor(gRand() * 4)], 50, 40, "#FF5252");
       }
 
       spawnBurst(playerX, playerY + 1.0, playerZ, 18, [0xFFB703, 0xE91E63, 0xFFF8E7, 0x29B6F6], 8.5, 0.75, 1.15);
@@ -7152,7 +7246,7 @@
         }
         const reviewers = ["Sharma ji", "Hostel Gang", "Chachi", "Hungry Bro", "Office Squad"];
         const rNameEl = $("result-cust-name");
-        if (rNameEl) rNameEl.textContent = reviewers[Math.floor(Math.random() * reviewers.length)];
+        if (rNameEl) rNameEl.textContent = reviewers[Math.floor(gRand() * reviewers.length)];
       } catch (_) {}
 
       // Challenge win/lose verdict against friend's score
@@ -7658,12 +7752,12 @@
 
     function updateRain(dt, focusZ) {
       if (!rainMesh.visible) return;
-      const cnt = qualityLevel >= 2 ? 55 : RAIN_COUNT;
+      const cnt = BOT_LOWFX ? 24 : (qualityLevel >= 2 ? 55 : RAIN_COUNT);
       for (let i = 0; i < cnt; i++) {
         const r = rainPos[i];
         r.y -= 26 * dt;
         r.x -= 2.2 * dt;
-        if (r.y < 0) { r.y = 18; r.x = (Math.random() - 0.5) * 26; r.z = focusZ - 6 + Math.random() * 34; }
+        if (r.y < 0) { r.y = 18; r.x = (gRand() - 0.5) * 26; r.z = focusZ - 6 + gRand() * 34; }
         _dummy.position.set(r.x, r.y, r.z);
         _dummy.rotation.set(0, 0, -0.09);
         _dummy.scale.set(1, 1, 1);
@@ -7887,7 +7981,7 @@
         riderSquash.scale.set(sxz, squashY, sxz);
 
         // Steam puff from hot biryani box
-        if (Math.random() < dt * (biryaniHealth < 40 ? 9 : 4)) {
+        if (gRand() < dt * (biryaniHealth < 40 ? 9 : 4)) {
           spawnBurst(playerX, playerY + 1.65, playerZ - 0.9, 1, [0xFFFFFF], 1.2, 0.55, 0.7, -3.5);
         }
 
@@ -8033,6 +8127,7 @@
             jugaadCombo = Math.min(8, jugaadCombo + 1);
             comboTimer = 4.2;
             runScore += 100 * (1 + jugaadCombo) * (prefs.hardMode ? 2 : 1);
+            if (IS_BOT && botState) botState.nearMisses++;
             nearMissZoom = 0.42;
             audio.nearMiss();
             showFloatSticker(`JUGAAD x${1 + jugaadCombo}!`, 50, 32, "#29B6F6");
@@ -8072,8 +8167,8 @@
         _camPos.set(camOffX, camOffY + playerY * 0.45, playerZ + camOffZ);
         camera.position.lerp(_camPos, Math.min(1, dt * 6.5));
         if (shakeAmt > 0) {
-          camera.position.x += (Math.random() - 0.5) * shakeAmt;
-          camera.position.y += (Math.random() - 0.5) * shakeAmt;
+          camera.position.x += (gRand() - 0.5) * shakeAmt;
+          camera.position.y += (gRand() - 0.5) * shakeAmt;
           shakeAmt = Math.max(0, shakeAmt - dt * 2.4);
         }
         _camLook.set(playerX * 0.65, 1.4 + playerY * 0.5, playerZ + 8.5 + portraitDistAdd * 0.4);
@@ -8120,8 +8215,8 @@
         _camPos.set(hp.x + 5.2, Math.max(2.6, hp.y + 2.2), hp.z - 6.0);
         camera.position.lerp(_camPos, Math.min(1, dt * 6));
         if (shakeAmt > 0) {
-          camera.position.x += (Math.random() - 0.5) * shakeAmt;
-          camera.position.y += (Math.random() - 0.5) * shakeAmt;
+          camera.position.x += (gRand() - 0.5) * shakeAmt;
+          camera.position.y += (gRand() - 0.5) * shakeAmt;
           shakeAmt = Math.max(0, shakeAmt - dt * 1.8);
         }
         camera.lookAt(_headPos);
@@ -8236,20 +8331,510 @@
       else frameId = requestAnimationFrame(tick);
     }
 
+    // =========================================================================
+    // HIDDEN PLAYWRIGHT BOT MODE (?bot=1 ONLY — NEVER EXPOSED TO NORMAL PLAYERS)
+    // =========================================================================
+    const botState = IS_BOT ? {
+      seed: BOT_PARAMS.seed || todayKey(),
+      mode: BOT_PARAMS.mode || "random",
+      target: BOT_PARAMS.target || "",
+      stepCount: 0,
+      nearMisses: 0,
+      highlights: [],
+      winFrames: [],
+      lastResult: null,
+      exportedFrames: [],
+      reactionTimer: 0,
+      humanX: 0,
+      chaosOffset: 0,
+      stuckSteps: 0,
+      lastZ: 0,
+      lastError: null
+    } : null;
+
+    function botRecordHighlight(type, score, label) {
+      if (!IS_BOT || !botState) return;
+      const st = botState.stepCount;
+      botState.highlights.push({
+        type: type || "moment",
+        startStep: Math.max(0, st - 24),
+        endStep: st + 18,
+        highlightScore: Math.round(score || 0),
+        label: String(label || type || "highlight")
+      });
+    }
+
+    function botMatchesTarget(obsType, target) {
+      if (!target) return true;
+      const t = String(target).toLowerCase();
+      if (t === "panipuri") return obsType === "cart" || obsType === "stall";
+      if (t === "puddle") return obsType === "puddle" || obsType === "mud" || obsType === "oil" || obsType === "dip";
+      if (t === "speedbreaker") return obsType === "bump";
+      if (t === "baraat") return obsType === "dancer" || obsType === "band" || obsType === "float";
+      return obsType === t;
+    }
+
+    function botPickZoneForTarget(target) {
+      const t = String(target || "").toLowerCase();
+      if (t === "cow" || t === "dog" || t === "speedbreaker") return 0; // Colony Gali
+      if (t === "panipuri" || t === "rickshaw") return 1; // Bazaar
+      if (t === "baraat") return 2; // Baraat Road
+      if (t === "puddle") return 3; // Monsoon Road
+      return 0;
+    }
+
+    function stepBotDriver() {
+      if (!IS_BOT || !botState || gameState !== "playing") return;
+      const mode = botState.mode;
+      const target = botState.target;
+      const lanes = [-3.0, -1.5, 0, 1.5, 3.0];
+
+      // Gather upcoming obstacles in lookahead window
+      const ahead = [];
+      for (let i = 0; i < activeObs.length; i++) {
+        const ob = activeObs[i];
+        const ud = ob.userData;
+        if (!ud || ud.hit) continue;
+        const dz = ob.position.z - playerZ;
+        if (dz > -0.8 && dz < 26) ahead.push(ob);
+      }
+
+      if (mode === "chaos") {
+        // Deliberately steer into target obstacle (or any crash obstacle) at high speed
+        let pick = null;
+        let bestDz = 1e9;
+        for (let i = 0; i < ahead.length; i++) {
+          const ob = ahead[i];
+          const ud = ob.userData;
+          if (ud.kind === "chai") continue;
+          const dz = ob.position.z - playerZ;
+          if (target ? botMatchesTarget(ud.type, target) : (ud.kind !== "bump" && ud.kind !== "puddle" && ud.kind !== "mud" && ud.kind !== "oil")) {
+            if (dz > 0.2 && dz < bestDz) { bestDz = dz; pick = ob; }
+          }
+        }
+        if (pick) {
+          targetX = Math.max(-3.8, Math.min(3.8, pick.position.x + botState.chaosOffset));
+          // Do NOT jump over the target — ensure a dramatic ragdoll impact!
+          return;
+        }
+        targetX = Math.sin(botState.stepCount * 0.08) * 1.6;
+        return;
+      }
+
+      if (mode === "random") {
+        // Human-like seeded variation in reaction time
+        botState.reactionTimer--;
+        if (botState.reactionTimer <= 0) {
+          botState.reactionTimer = 6 + Math.floor(botRng() * 12);
+          let bestX = (botRng() - 0.5) * 6.4;
+          let danger = ahead.find(ob => {
+            const dz = ob.position.z - playerZ;
+            return dz > 1.5 && dz < 14 && ob.userData.kind !== "chai" && Math.abs(ob.position.x - playerX) < ob.userData.halfW + 0.85;
+          });
+          if (danger && botRng() < 0.72) {
+            bestX = danger.position.x > 0 ? -2.8 : 2.8;
+            if (botRng() < 0.4 && onGround) jumpBuffer = 0.14;
+          } else if (botRng() < 0.12 && onGround) {
+            jumpBuffer = 0.14;
+          }
+          botState.humanX = Math.max(-3.6, Math.min(3.6, bestX));
+        }
+        targetX = botState.humanX;
+        return;
+      }
+
+      // "perfect" or "daredevil": score each lane safely, reward near-misses & chai
+      let bestLane = targetX;
+      let bestScore = -1e9;
+      for (let li = 0; li < lanes.length; li++) {
+        const lx = lanes[li];
+        let s = -Math.abs(lx - playerX) * 0.3;
+        for (let i = 0; i < ahead.length; i++) {
+          const ob = ahead[i];
+          const ud = ob.userData;
+          const dz = ob.position.z - playerZ;
+          if (dz < 0 || dz > 22) continue;
+          const dx = Math.abs(lx - ob.position.x);
+          const w = 1 - dz / 24;
+          if (ud.kind === "chai") {
+            if (dx < 1.1) s += (mode === "daredevil" ? 6 : 4) * w;
+            continue;
+          }
+          const dangerR = ud.halfW + 0.65;
+          if (dx < dangerR) {
+            s -= (ud.kind === "bump" || ud.kind === "puddle" || ud.kind === "mud" || ud.kind === "oil" ? 18 : 65) * w;
+          } else if (dx < ud.halfW + 1.45 && ud.kind !== "bump" && ud.kind !== "puddle" && ud.kind !== "mud" && ud.kind !== "oil") {
+            // Near-miss bonus!
+            s += (mode === "daredevil" ? 14 : 6) * w;
+          }
+        }
+        if (s > bestScore) { bestScore = s; bestLane = lx; }
+      }
+      targetX = Math.max(-3.8, Math.min(3.8, bestLane));
+
+      // Jump over unavoidable low hazards or for daredevil air highlights
+      const blocker = ahead.find(ob => {
+        const dz = ob.position.z - playerZ;
+        const ud = ob.userData;
+        return dz > 1.2 && dz < 6.2 && Math.abs(ob.position.x - playerX) < ud.halfW + 0.55 && ud.kind !== "chai";
+      });
+      if (blocker && onGround) {
+        const bk = blocker.userData.kind;
+        if (bk === "bump" || bk === "dip" || bk === "puddle" || bk === "mud" || bk === "oil" || mode === "daredevil") {
+          jumpBuffer = 0.14;
+        }
+      } else if (mode === "daredevil" && onGround && botState.stepCount % 55 === 0) {
+        jumpBuffer = 0.14;
+      }
+    }
+
+    function botAdvanceOneStep(shouldRender) {
+      botStepInternal(BOT_DT);
+      if (shouldRender && !contextLost) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    function botStepInternal(dt) {
+      botSimTimeMs += Math.round(dt * 1000);
+      botState.stepCount++;
+      if (gameState === "playing") {
+        stepBotDriver();
+        if (playerZ - botState.lastZ < 0.05) botState.stuckSteps++;
+        else { botState.stuckSteps = 0; botState.lastZ = playerZ; }
+        if (botState.stuckSteps >= 90) {
+          triggerCrash("stuck", null, false);
+        }
+      }
+      stepWorld(dt);
+      if (gameState === "playing") {
+        // Keep last ~90 frames (~3s) for clean win-clip re-rendering
+        if (ringCount > 0) {
+          const latest = ringBuf[(ringHead - 1 + REPLAY_MAX) % REPLAY_MAX];
+          if (latest && botState.winFrames[botState.winFrames.length - 1] !== latest) {
+            botState.winFrames.push(latest);
+            if (botState.winFrames.length > 90) botState.winFrames.shift();
+          }
+        }
+      }
+    }
+
+    function setupBotApi() {
+      if (!IS_BOT) return;
+      const readyPromise = new Promise((resolve) => {
+        setTimeout(() => resolve(true), 0);
+      });
+
+      const api = {
+        ready: readyPromise,
+        lastError: null,
+        step(n = 1, shouldRender = false) {
+          try {
+            const count = Math.max(0, Math.floor(Number(n) || 0));
+            for (let i = 0; i < count; i++) botStepInternal(BOT_DT);
+            if (shouldRender && !contextLost) renderer.render(scene, camera);
+            return botState.stepCount;
+          } catch (err) {
+            api.lastError = String((err && err.message) || err);
+            botState.lastError = api.lastError;
+            return botState.stepCount;
+          }
+        },
+        render() {
+          try {
+            if (!contextLost) renderer.render(scene, camera);
+            return true;
+          } catch (err) {
+            api.lastError = String((err && err.message) || err);
+            return false;
+          }
+        },
+        reset() {
+          try {
+            Object.keys(_lastPickIdx).forEach(k => { delete _lastPickIdx[k]; });
+            botState.stepCount = 0;
+            botState.nearMisses = 0;
+            botState.highlights = [];
+            botState.winFrames = [];
+            botState.lastResult = null;
+            botState.exportedFrames = [];
+            botState.reactionTimer = 0;
+            botState.humanX = 0;
+            botState.stuckSteps = 0;
+            botState.lastZ = 0;
+            botState.lastError = null;
+            api.lastError = null;
+            botSimTimeMs = 1700000000000;
+            simTime = 0;
+            setZone(currentZoneIdx, false);
+            resetRun(false);
+            if (BOT_LOWFX) { qualityLevel = 3; playerShadow.visible = false; }
+            return true;
+          } catch (err) {
+            api.lastError = String((err && err.message) || err);
+            return false;
+          }
+        },
+        async runAttempt(opts = {}) {
+          try {
+            const seed = opts.seed !== undefined && opts.seed !== "" ? String(opts.seed) : (BOT_PARAMS.seed || todayKey());
+            const mode = String(opts.mode || BOT_PARAMS.mode || "random").toLowerCase();
+            const target = String(opts.target || BOT_PARAMS.target || "").toLowerCase();
+            const maxSeconds = Math.max(2, Math.min(180, Number(opts.maxSeconds) || 60));
+            const zoneIdx = typeof opts.zone === "number"
+              ? Math.max(0, Math.min(ZONES.length - 1, Math.floor(opts.zone)))
+              : (mode === "chaos" && target ? botPickZoneForTarget(target) : 0);
+
+            botState.seed = seed;
+            botState.mode = mode;
+            botState.target = target;
+            Object.keys(_lastPickIdx).forEach(k => { delete _lastPickIdx[k]; });
+            botState.stepCount = 0;
+            botState.nearMisses = 0;
+            botState.highlights = [];
+            botState.winFrames = [];
+            botState.exportedFrames = [];
+            botState.reactionTimer = 0;
+            botState.humanX = 0;
+            botState.stuckSteps = 0;
+            botState.lastZ = 0;
+            botSimTimeMs = 1700000000000;
+            simTime = 0;
+
+            maxBiryaniHealth = 100;
+            doubleHealthUsedZone = -1;
+            setZone(zoneIdx, false);
+            botState.chaosOffset = (botRng() - 0.5) * 0.7;
+            resetRun(false);
+            if (BOT_LOWFX) { qualityLevel = 3; playerShadow.visible = false; }
+            gameState = "playing";
+            showOnly(ui.hud);
+            ui.title.classList.remove("visible");
+            ui.tutorial.classList.remove("visible");
+            ui.zoneBanner.classList.remove("visible");
+
+            const maxSteps = Math.round(maxSeconds / BOT_DT);
+            let yieldStart = performance.now();
+            while (botState.stepCount < maxSteps) {
+              botStepInternal(BOT_DT);
+              if (gameState === "result") break;
+              if (gameState === "replay") break;
+              if (performance.now() - yieldStart > 120) {
+                await new Promise(r => setTimeout(r, 0));
+                yieldStart = performance.now();
+              }
+            }
+
+            // If time ran out mid-play or mid-crash, force finish as crash so attempt always resolves cleanly
+            if (gameState === "playing") {
+              triggerCrash("timeout", null, false);
+            }
+            let safety = 0;
+            while (gameState === "crashing" && safety < 90) {
+              botStepInternal(BOT_DT);
+              safety++;
+            }
+            if (gameState === "crashing") enterReplay();
+
+            const won = gameState === "result";
+            const pct = Math.round((biryaniHealth / maxBiryaniHealth) * 100);
+            const hlScore = won
+              ? Math.round(Math.max(winClip.bestScore || 0, runScore * 0.25 + botState.nearMisses * 45))
+              : Math.round(bestCrashClip ? bestCrashClip.highlightScore : (failStats.airTime * 35 + failStats.spins * 28 + failStats.dist * 12 + botState.nearMisses * 20));
+            if (won) {
+              botRecordHighlight("win", hlScore, "Delivered!");
+            } else {
+              botRecordHighlight("crash", hlScore, failStats.caption || "Crash!");
+            }
+
+            const res = {
+              result: won ? "win" : "crash",
+              zone: ZONES[currentZoneIdx].name,
+              score: Math.floor(runScore),
+              stars: won ? starsCount : 0,
+              flightDistance: Number((won ? bestRunFailDist : failStats.dist).toFixed(2)),
+              airTime: Number((won ? 0 : failStats.airTime).toFixed(2)),
+              spins: won ? 0 : failStats.spins,
+              nearMisses: botState.nearMisses,
+              highlightScore: hlScore,
+              caption: won ? ($("result-quote").textContent || "Delivered!").replace(/^"|"$/g, "") : (failStats.caption || "OOPS!"),
+              biryaniHealth: pct
+            };
+            botState.lastResult = res;
+            return res;
+          } catch (err) {
+            api.lastError = String((err && err.message) || err);
+            botState.lastError = api.lastError;
+            return { result: "crash", zone: ZONES[currentZoneIdx].name, score: 0, stars: 0, flightDistance: 0, airTime: 0, spins: 0, nearMisses: 0, highlightScore: 0, caption: "Error", biryaniHealth: 0 };
+          }
+        },
+        listHighlights() {
+          return botState.highlights.slice();
+        },
+        getFrameCount() {
+          return botState.exportedFrames.length;
+        },
+        getFrame(i) {
+          return botState.exportedFrames[i] || null;
+        },
+        async exportFrames(opts = {}) {
+          try {
+            const width = Math.max(180, Math.min(1080, (Number(opts.width) || 720) & ~1));
+            const height = Math.max(320, Math.min(1920, (Number(opts.height) || 1280) & ~1));
+            const fps = Math.max(5, Math.min(60, Math.round(Number(opts.fps) || 30)));
+            const quality = Math.max(0.2, Math.min(1, Number(opts.quality) || 0.9));
+            const maxSeconds = Math.max(0.5, Math.min(12, Number(opts.maxSeconds) || 6));
+            const overlays = opts.overlays === "none" ? "none" : "game";
+            const reqKind = String(opts.kind || "best").toLowerCase();
+
+            const lastRes = botState.lastResult;
+            const hasCrash = !!(bestCrashClip && bestCrashClip.frames && bestCrashClip.frames.length >= 2);
+            let chosen = reqKind;
+            if (reqKind === "best") {
+              chosen = (lastRes && lastRes.result === "win" && lastRes.stars >= 4) ? "win" : (hasCrash ? "crash" : "win");
+            }
+            if (chosen === "crash" && !hasCrash) chosen = "win";
+
+            const srcFrames = chosen === "win"
+              ? (botState.winFrames.length >= 2 ? botState.winFrames : replayFrames)
+              : bestCrashClip.frames;
+            const totalFrames = Math.max(2, Math.min(Math.round(fps * maxSeconds), chosen === "crash" ? Math.round(fps * Math.min(maxSeconds, 5.2)) : Math.round(fps * Math.min(maxSeconds, 3.2))));
+
+            const out = [];
+            botState.exportedFrames = [];
+            const prevRtW = clipRtW, prevRtH = clipRtH;
+            releaseClipRenderTargets();
+            releaseClipPixelBuffers();
+            if (!ensureClipRenderTargets(width, height)) {
+              throw new Error("Could not allocate export render target");
+            }
+
+            const expCanvas = document.createElement("canvas");
+            expCanvas.width = width;
+            expCanvas.height = height;
+            const expCtx = expCanvas.getContext("2d");
+            const snap = snapshotActorState();
+            let yieldStart = performance.now();
+
+            try {
+              for (let fi = 0; fi < totalFrames; fi++) {
+                const normT = fi / Math.max(1, totalFrames - 1);
+                if (chosen === "crash") {
+                  // Match normal replay pacing: fast approach (0..22%), buttery slow-mo (22..100%)
+                  const impactIdx = Math.max(2, Math.min(srcFrames.length - 1, bestCrashClip.impactFrame || Math.floor(srcFrames.length * 0.25)));
+                  const fFloat = normT < 0.22
+                    ? (normT / 0.22) * impactIdx
+                    : impactIdx + ((normT - 0.22) / 0.78) * Math.max(1, srcFrames.length - 1 - impactIdx);
+                  const idx = Math.min(srcFrames.length - 1, Math.max(0, Math.round(fFloat)));
+                  applyReplayFrame(srcFrames[idx]);
+                  updateClipCameraForCrash(normT, fi === 0);
+                } else {
+                  const idx = srcFrames.length ? Math.min(srcFrames.length - 1, Math.round(normT * (srcFrames.length - 1))) : -1;
+                  if (idx >= 0) applyReplayFrame(srcFrames[idx]);
+                  updateClipCameraForWin(normT, fi === 0);
+                }
+
+                clipCamera.aspect = width / height;
+                clipCamera.updateProjectionMatrix();
+                renderNativeClipFrameToCanvas(width, height);
+                expCtx.drawImage(failCardCanvas, 0, 0, width, height);
+
+                if (overlays === "game") {
+                  const flashT = (normT - 0.22) / 0.1;
+                  const flashAlpha = (chosen === "crash" && flashT >= 0 && flashT <= 1) ? (1 - flashT) * 0.75 : 0;
+                  const st = chosen === "crash" ? bestCrashClip.stats : failStats;
+                  stampCardOverlay(expCtx, width, height, chosen === "win" ? {
+                    mode: "win",
+                    stars: lastRes ? lastRes.stars : starsCount,
+                    score: lastRes ? lastRes.score : Math.floor(runScore),
+                    pct: lastRes ? lastRes.biryaniHealth : Math.round((biryaniHealth / maxBiryaniHealth) * 100),
+                    caption: lastRes ? lastRes.caption : "Delivered!",
+                    flashAlpha: 0
+                  } : {
+                    mode: "crash",
+                    dist: st.dist,
+                    spins: st.spins,
+                    score: st.score,
+                    caption: st.caption || "OOPS!",
+                    flashAlpha
+                  });
+                }
+
+                out.push(expCanvas.toDataURL("image/jpeg", quality));
+                if (performance.now() - yieldStart > 120) {
+                  await new Promise(r => setTimeout(r, 0));
+                  yieldStart = performance.now();
+                }
+              }
+            } finally {
+              restoreActorState(snap);
+              releaseClipRenderTargets();
+              releaseClipPixelBuffers();
+              expCanvas.width = 0;
+              expCanvas.height = 0;
+              if (prevRtW && prevRtH) {
+                failCardCanvas.width = CLIP_W;
+                failCardCanvas.height = CLIP_H;
+              }
+            }
+
+            botState.exportedFrames = out;
+            return { frames: out, fps, width, height, kind: chosen, count: out.length };
+          } catch (err) {
+            api.lastError = String((err && err.message) || err);
+            botState.lastError = api.lastError;
+            return { frames: [], fps: Number(opts.fps) || 30, width: Number(opts.width) || 720, height: Number(opts.height) || 1280, kind: "error", count: 0 };
+          }
+        },
+        getInfo() {
+          const r = botState.lastResult;
+          const hookText = r
+            ? (r.result === "win"
+              ? `Sirf ${zoneCrashes} crashes! Beat me?`.slice(0, 39)
+              : `Mera ${Number(r.flightDistance || 0).toFixed(1)}m flight! Match kar?`.slice(0, 39))
+            : "Pappu ready hai — dekho kya hoga!";
+          const captionText = r
+            ? `${hookText} ${r.caption || ""} Score: ${r.score} | ${getCleanBaseUrl()}`.trim()
+            : "Pappu Delivery Express chaos!";
+          return {
+            ...(r || {}),
+            hookText,
+            captionText,
+            highlights: botState.highlights.slice()
+          };
+        }
+      };
+
+      window.PAPPU_BOT = api;
+    }
+
     // Boot! (Set container size before first render, keep loading screen full size until ready)
     updateViewportUnit();
     syncPrefButtons();
     applyActiveOutfit();
+    if (BOT_LOWFX) {
+      qualityLevel = 3;
+      resScale = 1.0;
+      playerShadow.visible = false;
+    }
     setZone(0, false);
     resetRun(false);
     updateChallengeBanner();
     onResize();
     renderer.render(scene, camera);
     ui.loading.classList.remove("visible");
-    showOnly(ui.title);
-    setTimeout(onResize, 500);
-    if (isSoftwareGl) afterDraw(() => tick(performance.now()));
-    else frameId = requestAnimationFrame(tick);
+    if (IS_BOT) {
+      setupBotApi();
+      showOnly(ui.hud);
+      ui.title.classList.remove("visible");
+      ui.tutorial.classList.remove("visible");
+      ui.zoneBanner.classList.remove("visible");
+    } else {
+      showOnly(ui.title);
+      setTimeout(onResize, 500);
+      if (isSoftwareGl) afterDraw(() => tick(performance.now()));
+      else frameId = requestAnimationFrame(tick);
+    }
   })();
   </script>
 </body>
