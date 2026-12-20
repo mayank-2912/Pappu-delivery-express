@@ -1,0 +1,6 @@
+{
+  "name": "Pappu Delivery Express",
+  "description": "A funny 3D ragdoll chaos delivery game with instant slow-motion fail replays, Indian street zones, procedural WebAudio, and shareable crash clips.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
