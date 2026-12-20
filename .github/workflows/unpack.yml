@@ -1,0 +1,95 @@
+# Save in your repo as: .github/workflows/unpack.yml
+#
+# What it does:
+#   When you upload/replace "game.zip" in the repo root, this unzips it into the
+#   "site/" folder (replacing the old files), commits the result, and deletes the zip.
+#   The deploy workflow (updatefromzip.yml) then publishes "site/".
+#
+# Needs: Repo -> Settings -> Actions -> General -> Workflow permissions -> "Read and write permissions"
+
+name: Unpack game zip
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "game.zip"
+  workflow_dispatch:
+    inputs:
+      zip_path:
+        description: "Path of the zip in the repo"
+        required: false
+        default: "game.zip"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unpack-game-zip
+  cancel-in-progress: false
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Unzip into site/
+        id: unzip
+        env:
+          ZIP_PATH: ${{ inputs.zip_path || 'game.zip' }}
+        run: |
+          set -e
+
+          if [ ! -f "$ZIP_PATH" ]; then
+            echo "No $ZIP_PATH found (maybe it was just removed). Nothing to unpack."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+          rm -rf _raw
+          mkdir _raw
+          unzip -q "$ZIP_PATH" -d _raw -x "__MACOSX/*" "*.DS_Store"
+
+          # Find the shallowest index.html (handles a zip with a top-level folder)
+          INDEX_PATH=$(find _raw -type f -name "index.html" -printf '%d %p\n' | sort -n | head -n 1 | cut -d' ' -f2-)
+          if [ -z "$INDEX_PATH" ]; then
+            echo "ERROR: No index.html found inside the zip. Name your game file index.html."
+            exit 1
+          fi
+
+          SRC_DIR=$(dirname "$INDEX_PATH")
+          echo "Found index.html in: $SRC_DIR"
+
+          # Replace the site folder with the new files
+          rm -rf site
+          mkdir site
+          cp -a "$SRC_DIR"/. site/
+          touch site/.nojekyll
+          rm -rf _raw
+
+          echo "Unpacked files:"
+          ls -la site
+
+      - name: Commit unpacked files
+        if: steps.unzip.outputs.skip == 'false'
+        env:
+          ZIP_PATH: ${{ inputs.zip_path || 'game.zip' }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Remove the zip so the repo only keeps readable files
+          git rm -f --ignore-unmatch "$ZIP_PATH"
+          git add -A site
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Unpack game zip into site/"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
