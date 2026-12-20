@@ -1,0 +1,66 @@
+# Save in your repo as: .github/workflows/updatefromzip.yml
+#
+# What it does:
+#   Publishes the "site/" folder to GitHub Pages. It runs:
+#     - automatically after "Unpack game zip" (unpack.yml) finishes successfully
+#     - when you edit files inside site/ directly
+#     - manually from the Actions tab ("Run workflow")
+#
+# One-time setup: Repo -> Settings -> Pages -> Build and deployment -> Source: "GitHub Actions"
+
+name: Update site from zip
+
+on:
+  workflow_run:
+    workflows: ["Unpack game zip"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # For workflow_run, only continue when the unpack job succeeded
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Check site folder
+        run: |
+          if [ ! -f site/index.html ]; then
+            echo "ERROR: site/index.html not found. Upload game.zip first (it must contain index.html)."
+            exit 1
+          fi
+          touch site/.nojekyll
+          ls -la site
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
