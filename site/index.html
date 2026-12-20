@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#FF6F00" />
   <title>Pappu Delivery Express</title>
   <meta name="description" content="A funny 3D ragdoll chaos delivery game with instant slow-motion fail replays, Indian street zones, procedural WebAudio, and shareable crash clips." />
@@ -22,6 +22,7 @@
       --ink-soft: #2E2E4A;
       --danger: #E53935;
       --safe: #2E7D32;
+      --vh: 1vh;
       --ad-h: 0px;
       --sat: env(safe-area-inset-top, 0px);
       --sab: env(safe-area-inset-bottom, 0px);
@@ -36,28 +37,41 @@
       -webkit-tap-highlight-color: transparent;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100dvh;
+      height: 100%;
       overflow: hidden;
+      position: fixed;
+      inset: 0;
       background: #1B1B2F;
       color: var(--ink);
       font-family: var(--font-body);
+      font-size: clamp(14px, 3.6vw, 16px);
       touch-action: none;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
     }
 
     #app-shell {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
       display: flex;
       flex-direction: column;
       width: 100%;
+      height: calc(var(--vh, 1vh) * 100);
       height: 100dvh;
+      max-height: 100%;
+      overflow: hidden;
       background: #87CEEB;
+      overscroll-behavior: none;
+      touch-action: none;
     }
 
     #game-stage {
@@ -65,8 +79,10 @@
       flex: 1 1 auto;
       width: 100%;
       min-height: 0;
+      min-width: 0;
       overflow: hidden;
       background: linear-gradient(180deg, #29B6F6 0%, #81D4FA 60%, #FFE082 100%);
+      touch-action: none;
     }
 
     #canvas-host {
@@ -74,6 +90,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     #canvas-host canvas {
@@ -83,7 +100,7 @@
       touch-action: none;
     }
 
-    /* Fixed bottom ad banner slot outside the 3D canvas */
+    /* Fixed bottom ad banner slot outside the 3D canvas (shrinks #game-stage, never covers it) */
     #ad-banner-wrap {
       flex: 0 0 auto;
       width: 100%;
@@ -93,8 +110,9 @@
       justify-content: center;
       background: #151526;
       border-top: 2px solid #2E2E4A;
-      padding: 2px 0 calc(2px + var(--sab));
+      padding: 2px var(--sar) calc(2px + var(--sab)) var(--sal);
       z-index: 60;
+      overflow: hidden;
     }
     #ad-banner-wrap.active {
       display: flex;
@@ -140,7 +158,10 @@
       display: none;
       flex-direction: column;
       pointer-events: none;
-      padding: calc(10px + var(--sat)) calc(12px + var(--sar)) 12px calc(12px + var(--sal));
+      max-width: 100%;
+      max-height: 100%;
+      overflow: hidden;
+      padding: calc(0.6rem + var(--sat)) calc(0.75rem + var(--sar)) calc(0.65rem + var(--sab)) calc(0.75rem + var(--sal));
     }
     .overlay.visible {
       display: flex;
@@ -172,18 +193,20 @@
       border: 3px solid var(--ink);
       box-shadow: 4px 4px 0 var(--ink);
       border-radius: 12px;
-      padding: 10px 18px;
+      padding: clamp(8px, 1.8vw, 10px) clamp(12px, 3.2vw, 18px);
+      min-width: 44px;
       min-height: 44px;
       cursor: pointer;
       color: var(--ink);
       background: var(--cream);
-      font-size: 15px;
+      font-size: clamp(13px, 3.5vw, 15px);
       line-height: 1.1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       white-space: nowrap;
+      touch-action: manipulation;
       transition: transform 0.09s ease, box-shadow 0.09s ease;
     }
     .btn:active {
@@ -196,8 +219,8 @@
     }
     .btn-primary {
       background: var(--marigold);
-      font-size: 20px;
-      padding: 14px 32px;
+      font-size: clamp(17px, 4.8vw, 20px);
+      padding: clamp(10px, 2.2vh, 14px) clamp(22px, 6vw, 32px);
     }
     .btn-magenta {
       background: var(--magenta);
@@ -215,19 +238,22 @@
       min-width: 44px;
       min-height: 44px;
       padding: 8px;
-      font-size: 14px;
+      font-size: clamp(12px, 3.2vw, 14px);
     }
     .btn-compact {
-      font-size: 13px;
-      padding: 8px 12px;
-      min-height: 40px;
+      font-size: clamp(12px, 3.2vw, 13px);
+      padding: 8px clamp(10px, 2.5vw, 12px);
+      min-width: 44px;
+      min-height: 44px;
       border-width: 2.5px;
       box-shadow: 3px 3px 0 var(--ink);
     }
 
-    /* Loading */
+    /* Loading (full container size to avoid layout shifts) */
     #loading-screen {
       z-index: 80;
+      width: 100%;
+      height: 100%;
       background: linear-gradient(180deg, #FF6F00 0%, #FFB703 100%);
       align-items: center;
       justify-content: center;
@@ -280,62 +306,120 @@
       gap: 12px;
     }
 
-    /* Title screen */
+    /* Title screen: old title style positioned slightly ABOVE Pappu's head with a clear gap */
     #title-screen {
       justify-content: space-between;
       align-items: center;
+      gap: 0;
     }
     .title-top {
-      width: 100%;
+      position: absolute;
+      top: calc(0.6rem + var(--sat));
+      left: calc(0.75rem + var(--sal));
+      right: calc(0.75rem + var(--sar));
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 8px;
+      z-index: 4;
+      pointer-events: none;
     }
     .brand-stack {
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      margin-top: 6px;
+      margin: calc(clamp(40px, 7dvh, 52px)) 0 0 0;
+      z-index: 3;
+      pointer-events: none;
     }
     .logo-badge {
       font-family: var(--font-display);
-      font-size: clamp(32px, 8.8vw, 56px);
-      line-height: 0.95;
+      font-size: clamp(24px, min(7.6vw, 6.2dvh), 52px);
+      line-height: 0.94;
       color: var(--marigold);
       -webkit-text-stroke: 2.5px var(--ink);
-      text-shadow: 5px 5px 0 var(--ink);
-      transform: rotate(-3deg);
+      text-shadow: 0 4px 0 var(--ink), 4px 6px 14px rgba(15, 23, 42, 0.45);
+      transform: rotate(-2.5deg);
       margin: 0;
+      pointer-events: none;
     }
     .logo-sub {
       font-family: var(--font-display);
-      font-size: clamp(18px, 4.6vw, 26px);
+      font-size: clamp(13px, min(3.8vw, 3.1dvh), 24px);
       background: var(--magenta);
       color: #FFF;
       border: 3px solid var(--ink);
-      box-shadow: 4px 4px 0 var(--ink);
+      box-shadow: 3px 3px 0 var(--ink), 0 6px 14px rgba(15, 23, 42, 0.35);
       border-radius: 10px;
-      padding: 4px 14px;
-      margin-top: 4px;
-      transform: rotate(2deg);
+      padding: clamp(2px, 0.6dvh, 5px) clamp(10px, 3vw, 16px);
+      margin-top: clamp(3px, 0.6dvh, 6px);
+      transform: rotate(1.8deg);
+      pointer-events: none;
     }
     .title-bottom {
       width: 100%;
       max-width: 420px;
+      margin-top: auto;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
-      padding-bottom: 6px;
+      gap: clamp(6px, 1.2dvh, 10px);
+      padding-bottom: clamp(4px, 1dvh, 10px);
+      pointer-events: none;
+    }
+    .title-bottom .btn {
+      pointer-events: auto;
     }
     .mode-row {
       display: flex;
-      gap: 8px;
+      gap: clamp(6px, 1.6vw, 8px);
       flex-wrap: wrap;
       justify-content: center;
+      width: 100%;
+      pointer-events: none;
     }
+    .mode-row .btn {
+      pointer-events: auto;
+    }
+
+    /* ?debug=1 face area & title block overlap boxes */
+    .dbg-rect {
+      position: absolute;
+      display: none;
+      pointer-events: none;
+      z-index: 94;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .dbg-rect.visible { display: block; }
+    .dbg-rect-label {
+      position: absolute;
+      top: -13px;
+      left: 0;
+      padding: 1px 4px;
+      border-radius: 3px;
+      color: #0F172A;
+    }
+    #debug-face-box {
+      border: 2px solid #00E5FF;
+      background: rgba(0, 229, 255, 0.08);
+    }
+    #debug-face-box .dbg-rect-label { background: #00E5FF; }
+    #debug-title-box {
+      border: 2px solid #00E676;
+      background: rgba(0, 230, 118, 0.08);
+    }
+    #debug-title-box .dbg-rect-label { background: #00E676; }
+    #debug-title-box.overlap {
+      border-color: #FF1744;
+      background: rgba(255, 23, 68, 0.14);
+    }
+    #debug-title-box.overlap .dbg-rect-label { background: #FF1744; color: #FFF; }
     .meta-line {
       font-size: 13px;
       font-weight: 700;
@@ -528,15 +612,20 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: calc(8px + var(--sat)) 14px 8px;
+      padding: calc(8px + var(--sat)) calc(12px + var(--sar)) 8px calc(12px + var(--sal));
       min-height: 44px;
       pointer-events: auto;
+      flex: 0 0 auto;
     }
     .film-bar.bottom {
-      padding: 10px 12px 12px;
+      padding: 8px calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
+      max-height: 68dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
     .replay-tag {
       font-family: var(--font-display);
@@ -616,16 +705,20 @@
     }
     .result-card {
       width: 100%;
-      max-width: 440px;
-      padding: 14px 16px;
+      max-width: min(440px, 100%);
+      max-height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: clamp(10px, 2.2vw, 14px) clamp(12px, 3vw, 16px);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: clamp(5px, 1.2vh, 8px);
       text-align: center;
     }
     .stars-row {
-      font-size: 28px;
+      font-size: clamp(22px, 6vw, 28px);
       letter-spacing: 3px;
       color: var(--marigold);
       text-shadow: 2px 2px 0 var(--ink);
@@ -633,15 +726,272 @@
     }
     .result-quote {
       font-family: var(--font-display);
-      font-size: 19px;
+      font-size: clamp(15px, 4.4vw, 19px);
       line-height: 1.1;
     }
     .result-meta {
-      font-size: 13px;
+      font-size: clamp(11.5px, 3.2vw, 13px);
       font-weight: 700;
       color: var(--ink-soft);
       font-variant-numeric: tabular-nums;
     }
+    /* Customer-review app card styling (no real brand names) */
+    .review-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      background: #FFFDF7;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .review-avatar {
+      width: 54px;
+      height: 54px;
+      flex: 0 0 54px;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      background: #FFE0B2;
+      display: block;
+    }
+    .review-info { flex: 1; min-width: 0; }
+    .review-name-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .review-verified {
+      font-size: 9.5px;
+      font-weight: 800;
+      background: #E8F5E9;
+      color: #2E7D32;
+      border: 1.5px solid #2E7D32;
+      border-radius: 6px;
+      padding: 1px 5px;
+      white-space: nowrap;
+    }
+    .review-verdict {
+      width: 100%;
+      padding: 6px 10px;
+      border: 2.5px solid var(--ink);
+      border-radius: 10px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      display: none;
+    }
+    .review-verdict.visible { display: block; }
+    .review-verdict.win { background: #C8E6C9; color: #1B5E20; }
+    .review-verdict.lose { background: #FFCDD2; color: #B71C1C; }
+    .chal-input-row {
+      width: 100%;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .chal-name-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      border: 2.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      background: #FFF;
+      color: var(--ink);
+    }
+
+    /* Challenge banner & Fail of the Day & Special Reaction badges */
+    #challenge-banner {
+      position: absolute;
+      top: calc(56px + var(--sat));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      background: #FFE066;
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: clamp(12px, 3.2vw, 14px);
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    #challenge-banner.visible { display: inline-flex; }
+    .badge-chip {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 10px;
+      border: 2.5px solid var(--ink);
+      border-radius: 99px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .badge-chip.visible { display: inline-flex; }
+    .badge-fotd { background: #FFD600; color: var(--ink); }
+    .badge-reaction { background: #FF4081; color: #FFF; margin-top: 2px; }
+
+    /* Reel Mode: clean recording (hide HUD, buttons, ads, support during play) */
+    html.reel-mode #hud-screen,
+    html.reel-mode #btn-fullscreen,
+    html.reel-mode #ad-banner-wrap,
+    html.reel-mode #btn-reward-health,
+    html.reel-mode #btn-reward-revive {
+      display: none !important;
+    }
+    #reel-watermark {
+      position: absolute;
+      right: calc(10px + var(--sar));
+      bottom: calc(10px + var(--sab));
+      z-index: 45;
+      display: none;
+      pointer-events: none;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(27, 27, 47, 0.72);
+      border: 2px solid #FFB703;
+      color: #FFF8E7;
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.03em;
+    }
+    html.reel-mode #reel-watermark { display: block; }
+    #reel-countdown {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      background: rgba(27, 27, 47, 0.25);
+    }
+    #reel-countdown.visible { display: flex; }
+    #reel-countdown-num {
+      font-family: var(--font-display);
+      font-size: clamp(72px, 22vw, 128px);
+      color: #FFB703;
+      -webkit-text-stroke: 4px var(--ink);
+      text-shadow: 6px 6px 0 var(--ink);
+    }
+    .outfit-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      text-align: left;
+    }
+    .outfit-item {
+      padding: 8px;
+      border: 2.5px solid var(--ink);
+      border-radius: 10px;
+      background: #FFFDF7;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .outfit-item.locked { opacity: 0.55; cursor: default; background: #ECEFF1; }
+    .outfit-item.active { background: #FFF3B0; box-shadow: 0 0 0 2px var(--magenta) inset; }
+    .outfit-sub { font-size: 10px; font-weight: 700; color: var(--ink-soft); }
+    .chal-picker {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .chal-thumb-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border: 2.5px solid var(--ink);
+      border-radius: 10px;
+      background: #FFFDF7;
+      color: var(--ink);
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 800;
+      text-align: left;
+      position: relative;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .chal-thumb-btn:active { transform: scale(0.97); }
+    .chal-thumb-btn.selected {
+      background: #FFF3B0;
+      box-shadow: 0 0 0 2px var(--magenta) inset;
+    }
+    .chal-thumb-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+      background: #ECEFF1;
+    }
+    .chal-thumb-cv {
+      width: 28px;
+      height: 50px;
+      border-radius: 4px;
+      border: 1.5px solid var(--ink);
+      background: #1B1B2F;
+      flex: 0 0 auto;
+      display: block;
+    }
+    .chal-thumb-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .chal-thumb-label {
+      font-family: var(--font-display);
+      font-size: 12px;
+      line-height: 1.05;
+    }
+    .chal-thumb-sub {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chal-best-tag {
+      position: absolute;
+      top: -8px;
+      right: 6px;
+      background: var(--magenta);
+      color: #FFF8E7;
+      font-size: 8.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      padding: 1px 5px;
+      border-radius: 6px;
+      border: 1.5px solid var(--ink);
+      text-transform: uppercase;
+      display: none;
+    }
+    .chal-thumb-btn.is-best .chal-best-tag { display: inline-block; }
 
     /* Pause / Ad modals */
     .modal-backdrop {
@@ -652,20 +1002,25 @@
       align-items: center;
       justify-content: center;
       background: rgba(18, 18, 34, 0.88);
-      padding: 16px;
+      padding: calc(12px + var(--sat)) calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal));
       pointer-events: auto;
+      overflow-y: auto;
     }
     .modal-backdrop.visible {
       display: flex;
     }
     .modal-card {
       width: 100%;
-      max-width: 340px;
-      padding: 18px;
+      max-width: min(340px, 100%);
+      max-height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: clamp(12px, 3.5vw, 18px);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: clamp(8px, 2vh, 12px);
       text-align: center;
     }
     .ad-frame-box {
@@ -870,20 +1225,24 @@
     }
     .save-share-card {
       width: min(92vw, 360px);
+      max-height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       background: #FFF8E7;
       border: 4px solid #1B1B2F;
       border-radius: 22px;
       box-shadow: 0 8px 0 #1B1B2F;
-      padding: 14px;
+      padding: clamp(10px, 3vw, 14px);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
+      gap: clamp(6px, 1.5vh, 9px);
       text-align: center;
     }
     #save-share-img, #save-share-video {
       aspect-ratio: 9 / 16;
-      height: min(54vh, 320px);
+      height: min(48dvh, 300px);
       width: auto;
       max-width: 78vw;
       object-fit: contain;
@@ -906,10 +1265,11 @@
       width: 100%;
     }
     .btn-share-sm {
-      min-height: 33px !important;
-      padding: 5px 8px !important;
-      font-size: 11px !important;
+      min-height: 44px !important;
+      padding: 6px 10px !important;
+      font-size: clamp(11px, 3vw, 12px) !important;
       line-height: 1.15 !important;
+      white-space: normal !important;
     }
     .save-share-url {
       width: 100%;
@@ -924,6 +1284,133 @@
     }
     a.btn {
       text-decoration: none;
+    }
+
+    /* Floating Fullscreen button (auto-hidden when API unavailable, e.g. iOS Safari) */
+    #btn-fullscreen {
+      position: absolute;
+      right: calc(0.6rem + var(--sar));
+      bottom: calc(4.2rem + var(--sab));
+      z-index: 40;
+      display: none;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 12px;
+      background: rgba(255, 248, 231, 0.92);
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      font-size: 18px;
+      line-height: 1;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+    #btn-fullscreen.available {
+      display: inline-flex;
+    }
+
+    /* Safe-area probe element (read via JS for ?debug=1) */
+    #safe-area-probe {
+      position: fixed;
+      visibility: hidden;
+      pointer-events: none;
+      top: 0;
+      left: 0;
+      padding: var(--sat) var(--sar) var(--sab) var(--sal);
+    }
+
+    /* Viewport debug readout (?debug=1 only) */
+    #viewport-debug {
+      position: absolute;
+      left: calc(6px + var(--sal));
+      bottom: calc(6px + var(--sab));
+      z-index: 96;
+      display: none;
+      max-width: calc(100% - 62px - var(--sal) - var(--sar));
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9.5px;
+      line-height: 1.3;
+      color: #E2E8F0;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 4px 6px;
+      pointer-events: none;
+      word-break: break-word;
+    }
+    #viewport-debug.visible {
+      display: block;
+    }
+
+    /* Small-phone portrait tightening (360x640) */
+    @media (max-width: 390px) {
+      .hud-left { max-width: 58vw; }
+      .hud-dist { font-size: 13px; padding: 5px 8px; }
+      .hud-bar-card { padding: 4px 8px; }
+      .hud-row { font-size: 10px; }
+      .bar-track { height: 9px; }
+      .fail-card-thumb { width: 62px; height: 110px; }
+      .result-card-thumb { width: 64px; height: 114px; }
+    }
+
+    /* Landscape & desktop: keep old-style title ABOVE Pappu's head with a clear gap */
+    @media (min-aspect-ratio: 1/1) {
+      .brand-stack {
+        margin-top: clamp(2px, 1.4dvh, 14px);
+      }
+      .logo-badge {
+        font-size: clamp(24px, min(4.8vw, 7.6dvh), 56px);
+      }
+      .logo-sub {
+        font-size: clamp(12px, min(2.2vw, 3.4dvh), 22px);
+      }
+      .title-bottom {
+        max-width: 560px;
+        gap: clamp(5px, 1.1dvh, 9px);
+      }
+      .mode-row {
+        flex-wrap: nowrap;
+      }
+    }
+
+    /* Short landscape phones: compact HUD on sides & keep old title clear above Pappu */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .overlay {
+        padding: calc(0.45rem + var(--sat)) calc(0.75rem + var(--sar)) calc(0.45rem + var(--sab)) calc(0.75rem + var(--sal));
+      }
+      .hud-left { max-width: min(220px, 32vw); gap: 4px; }
+      .hud-bar-card { padding: 4px 8px; }
+      .hud-dist { font-size: 14px; padding: 5px 9px; }
+      #btn-fullscreen {
+        bottom: calc(0.6rem + var(--sab));
+        right: calc(0.75rem + var(--sar));
+      }
+      .brand-stack { margin-top: 0; }
+      .logo-badge { font-size: clamp(18px, 6.2dvh, 28px); -webkit-text-stroke: 2px var(--ink); }
+      .logo-sub { font-size: clamp(10px, 3dvh, 14px); padding: 2px 9px; margin-top: 2px; border-width: 2.5px; }
+      .title-bottom { gap: 5px; max-width: 100%; padding-bottom: 0; }
+      .mode-row { flex-wrap: nowrap; }
+      #fail-card-row {
+        flex-direction: row;
+        max-width: 520px;
+        gap: 10px;
+      }
+      .fail-card-thumb { width: 58px; height: 103px; }
+      #result-card-row {
+        flex-direction: row;
+        gap: 10px;
+      }
+      .result-card-thumb { width: 62px; height: 110px; }
+      .result-card { max-width: min(600px, 100%); gap: 5px; }
+      .film-bar.bottom { max-height: 76dvh; }
+      .horn-btn { width: 48px; height: 48px; }
+      #tutorial-tip { bottom: 14%; }
+      #save-share-img, #save-share-video { height: min(56dvh, 240px); }
     }
   </style>
 </head>
@@ -968,26 +1455,31 @@
         </div>
       </div>
 
-      <!-- Title screen -->
+      <!-- Title screen (old title style slightly ABOVE Pappu's head with a clear gap) -->
       <div id="title-screen" class="overlay">
         <div class="title-top">
           <button id="btn-motion-title" class="btn btn-compact interactive" type="button" aria-label="Toggle reduce motion">Motion: ON</button>
           <button id="btn-sound-title" class="btn btn-compact btn-icon interactive" type="button" aria-label="Toggle sound">SFX ON</button>
         </div>
-        <div class="brand-stack">
+        <div id="title-brand-block" class="brand-stack">
           <h1 class="logo-badge">PAPPU<br/>EXPRESS</h1>
           <div class="logo-sub">BIRYANI CHAOS</div>
         </div>
         <div class="title-bottom">
           <button id="btn-play" class="btn btn-primary interactive" type="button">PLAY</button>
           <div class="mode-row">
-            <button id="btn-daily" class="btn btn-teal btn-compact interactive" type="button">Daily Challenge</button>
+            <button id="btn-daily" class="btn btn-teal btn-compact interactive" type="button">Today's challenge</button>
             <button id="btn-zone-pick" class="btn btn-sky btn-compact interactive" type="button">Zone 1: Colony Gali</button>
+            <button id="btn-outfits" class="btn btn-magenta btn-compact interactive" type="button">Outfits</button>
             <button id="btn-hard-mode" class="btn btn-compact interactive" type="button" style="display:none;">Hard Mode: OFF</button>
           </div>
           <div id="title-best-line" class="meta-line">Best fail today: --</div>
         </div>
       </div>
+
+      <!-- ?debug=1 face area & title block overlap outlines -->
+      <div id="debug-face-box" class="dbg-rect" aria-hidden="true"><span id="debug-face-lbl" class="dbg-rect-label">FACE</span></div>
+      <div id="debug-title-box" class="dbg-rect" aria-hidden="true"><span id="debug-title-lbl" class="dbg-rect-label">TITLE</span></div>
 
       <!-- Gameplay HUD -->
       <div id="hud-screen" class="overlay">
@@ -1053,6 +1545,10 @@
           <span id="replay-cut-label" style="font-size:12px;font-weight:800;color:#D4D7E5;">ACTION CAM</span>
         </div>
         <div id="replay-caption" class="caption-sticker sticker">BHAI KYA KAR RAHA HAI!</div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;z-index:22;">
+          <span id="fail-of-day-badge" class="badge-chip badge-fotd">FAIL OF THE DAY!</span>
+          <span id="special-reaction-badge" class="badge-chip badge-reaction"></span>
+        </div>
         <div class="film-bar bottom">
           <div class="replay-progress"><div id="replay-progress-fill" class="replay-progress-fill"></div></div>
           <div id="replay-swipe-hint" class="swipe-hint">Swipe anywhere to orbit camera</div>
@@ -1079,6 +1575,7 @@
             <div class="btn-row">
               <button id="btn-retry" class="btn btn-primary btn-compact" type="button">Retry</button>
               <button id="btn-watch-again" class="btn btn-sky btn-compact" type="button">Watch again</button>
+              <button id="btn-challenge-fail" class="btn btn-teal btn-compact" type="button">Challenge a friend</button>
               <button id="btn-replay-home" class="btn btn-compact" type="button">Menu</button>
             </div>
             <div class="btn-row">
@@ -1088,12 +1585,22 @@
         </div>
       </div>
 
-      <!-- Result Screen (Delivery Complete) -->
+      <!-- Result Screen (Funny food-delivery customer review, no real brand names) -->
       <div id="result-screen" class="overlay">
         <div class="result-card sticker interactive">
-          <div style="font-size:12px;font-weight:900;color:var(--saffron);letter-spacing:0.06em;" id="result-zone-tag">DELIVERY COMPLETE</div>
-          <div id="result-stars" class="stars-row">★★★★★</div>
-          <div id="result-quote" class="result-quote">"Biryani bilkul garam hai!"</div>
+          <div style="font-size:11px;font-weight:900;color:var(--saffron);letter-spacing:0.06em;" id="result-zone-tag">CUSTOMER REVIEW · COMPLETE</div>
+          <div class="review-header">
+            <canvas id="result-cust-canvas" class="review-avatar" width="128" height="128" aria-label="Customer face"></canvas>
+            <div class="review-info">
+              <div class="review-name-row">
+                <span id="result-cust-name">Sharma ji</span>
+                <span class="review-verified">Verified Order</span>
+              </div>
+              <div id="result-stars" class="stars-row" style="text-align:left;font-size:clamp(20px,5.2vw,24px);margin:2px 0;">★★★★★</div>
+              <div id="result-quote" class="result-quote" style="text-align:left;font-size:clamp(13.5px,3.8vw,16px);">"Biryani bilkul garam hai!"</div>
+            </div>
+          </div>
+          <div id="result-challenge-verdict" class="review-verdict"></div>
           <div id="result-meta" class="result-meta">Biryani 100% · Crashes 0 · Best Fail 0 m</div>
           <div id="result-card-row">
             <div class="result-card-thumb">
@@ -1103,7 +1610,7 @@
               <div id="result-card-status" class="fail-card-status">Capturing win moment...</div>
               <div class="fail-card-prog"><div id="result-card-prog-fill"></div></div>
               <div class="share-btn-stack">
-                <button id="btn-result-share" class="btn btn-primary btn-compact btn-share-sm" style="width:100%;" type="button" disabled>Preparing video...</button>
+                <button id="btn-result-share" class="btn btn-primary btn-compact" style="width:100%;font-size:clamp(14px,3.8vw,16px);" type="button" disabled>Preparing video...</button>
                 <div class="share-btn-row">
                   <button id="btn-result-share-gif" class="btn btn-magenta btn-compact btn-share-sm" style="flex:1;" type="button" disabled>Share GIF</button>
                   <button id="btn-result-download" class="btn btn-sky btn-compact btn-share-sm" style="flex:0 0 auto;" type="button">Save</button>
@@ -1111,8 +1618,30 @@
               </div>
             </div>
           </div>
+          <div id="challenge-clip-picker" class="chal-picker" aria-label="Choose challenge clip">
+            <button id="chal-pick-win" class="chal-thumb-btn" type="button">
+              <span class="chal-best-tag">Best</span>
+              <canvas id="chal-thumb-win" class="chal-thumb-cv" width="54" height="96"></canvas>
+              <span class="chal-thumb-meta">
+                <span class="chal-thumb-label">Win</span>
+                <span id="chal-sub-win" class="chal-thumb-sub">Delivery</span>
+              </span>
+            </button>
+            <button id="chal-pick-fail" class="chal-thumb-btn" type="button">
+              <span class="chal-best-tag">Best</span>
+              <canvas id="chal-thumb-fail" class="chal-thumb-cv" width="54" height="96"></canvas>
+              <span class="chal-thumb-meta">
+                <span class="chal-thumb-label">Fail</span>
+                <span id="chal-sub-fail" class="chal-thumb-sub">No crash</span>
+              </span>
+            </button>
+          </div>
+          <div class="chal-input-row">
+            <input id="input-player-name" class="chal-name-input" type="text" maxlength="12" placeholder="Your name (optional)" aria-label="Your name for challenge link" />
+            <button id="btn-challenge-friend" class="btn btn-teal btn-compact" type="button">Challenge a friend</button>
+          </div>
           <div id="share-debug-result" class="share-debug-line"></div>
-          <div style="font-size:11px;font-weight:700;color:#64748B;">Swipe scene to orbit customer</div>
+          <div style="font-size:10.5px;font-weight:700;color:#64748B;">Swipe scene to orbit customer</div>
           <div class="btn-row">
             <button id="btn-next-zone" class="btn btn-primary btn-compact" type="button">Next Zone</button>
             <button id="btn-result-retry" class="btn btn-compact" type="button">Replay Zone</button>
@@ -1144,6 +1673,8 @@
             <button id="btn-motion-pause" class="btn btn-compact" style="flex:1;" type="button">Motion: ON</button>
             <button id="btn-sound-pause" class="btn btn-compact" style="flex:1;" type="button">Mute All: OFF</button>
           </div>
+          <button id="btn-reel-pause" class="btn btn-teal btn-compact" style="width:100%;" type="button">Reel mode: OFF</button>
+          <button id="btn-outfits-pause" class="btn btn-magenta btn-compact" style="width:100%;" type="button">Outfits &amp; Milestones</button>
           <button id="btn-pause-home" class="btn btn-compact" style="width:100%;" type="button">Main Menu</button>
         </div>
       </div>
@@ -1184,8 +1715,44 @@
         </div>
       </div>
 
+      <!-- Challenge banner (shown when opened via ?seed=&beat=&name=) -->
+      <div id="challenge-banner" class="sticker-sm" aria-live="polite"></div>
+
+      <!-- Reel Mode 3-2-1 countdown & corner watermark -->
+      <div id="reel-countdown" aria-hidden="true"><div id="reel-countdown-num">3</div></div>
+      <div id="reel-watermark" aria-hidden="true">Play: GAME_URL</div>
+
+      <!-- Outfits & Milestones modal (local only) -->
+      <div id="outfits-modal" class="modal-backdrop">
+        <div class="modal-card sticker">
+          <h2 style="margin:0;font-family:var(--font-display);font-size:22px;">PAPPU'S WARDROBE</h2>
+          <div id="outfit-milestones-line" style="font-size:11.5px;font-weight:700;color:var(--ink-soft);"></div>
+          <div id="outfit-grid" class="outfit-grid"></div>
+          <button id="btn-outfits-close" class="btn btn-primary btn-compact" style="width:100%;" type="button">Done</button>
+        </div>
+      </div>
+
+      <!-- Outfit Unlock Share Card modal -->
+      <div id="unlock-modal" class="modal-backdrop">
+        <div class="modal-card sticker">
+          <div style="font-size:11px;font-weight:900;color:var(--magenta);letter-spacing:0.06em;">NEW OUTFIT UNLOCKED!</div>
+          <h2 id="unlock-title" style="margin:0;font-family:var(--font-display);font-size:22px;">Pappu unlocked: Steel Pot!</h2>
+          <canvas id="unlock-card-canvas" width="320" height="220" style="width:100%;max-width:280px;height:auto;border:3px solid var(--ink);border-radius:12px;background:#FFF8E7;"></canvas>
+          <div class="btn-row" style="width:100%;">
+            <button id="btn-unlock-share" class="btn btn-primary btn-compact" style="flex:1;" type="button">Share Unlock</button>
+            <button id="btn-unlock-close" class="btn btn-teal btn-compact" style="flex:1;" type="button">Wear &amp; Play</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Toast message -->
       <div id="toast" class="toast-msg sticker-sm"></div>
+
+      <!-- Floating Fullscreen toggle (auto-hidden when API unavailable) -->
+      <button id="btn-fullscreen" class="btn interactive" type="button" aria-label="Toggle fullscreen">⛶</button>
+
+      <!-- Viewport diagnostics (?debug=1 only) -->
+      <div id="viewport-debug" aria-hidden="true"></div>
     </div>
 
     <!-- Fixed Bottom Banner Ad Slot (outside 3D canvas) -->
@@ -1194,6 +1761,16 @@
       <div id="ad-banner-slot"></div>
     </div>
   </div>
+  <div id="safe-area-probe" aria-hidden="true"></div>
+  <script>
+    // Pre-paint container height sync (prevents layout shift before first 3D frame)
+    (function() {
+      var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight || document.documentElement.clientHeight || 640;
+      document.documentElement.style.setProperty("--vh", (h * 0.01) + "px");
+      var sh = document.getElementById("app-shell");
+      if (sh) sh.style.height = Math.round(h) + "px";
+    })();
+  </script>
 
   <!-- Only allowed external scripts: Three.js r128 & cannon.js 0.6.2 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1283,8 +1860,89 @@
       "Replay dekho, hasi nahi rukegi!",
       "Pappu Airways — takeoff successful!",
       "Biryani box: 'Main theek hoon!'",
-      "Khatam, tata, bye-bye!"
+      "Khatam, tata, bye-bye!",
+      "Mummy ne bola tha doctor ban ja!",
+      "Traffic rules ne left the chat!",
+      "Scooter drift: Tokyo nahi, Karol Bagh!",
+      "Hawa mein biryani: gourmet experience!",
+      "GPS: 'Recalculating... bhagwan bachaye!'",
+      "Aaj toh free flying lessons mil gaye!",
+      "Speed breaker tha ya launch pad?!",
+      "Side mirror ko yaad aaya apna kaam!",
+      "Pappu landed in next gully's WiFi!",
+      "Delivery note: 'Please toss gently!'"
     ];
+
+    const SPECIAL_REACTIONS = [
+      "Stuck upside down on laundry line!",
+      "Biryani lands on uncle's head!",
+      "Scooter lands on chai stall roof!",
+      "Bounces off balloon arch!",
+      "Lands in neighbour's vegetable basket!",
+      "Chappal hits orbit!"
+    ];
+
+    const CHALLENGE_CRASH_LINES = [
+      "Itna udke dikha sakta hai?",
+      "Mera {dist} m, tera kitna?",
+      "Biryani gayi, izzat bhi, beat me!",
+      "{spins} spins! Tumse na ho payega!",
+      "Pappu Airways: {dist} m flight! Match kar?",
+      "{air} s hawa mein! Tera record kya hai?",
+      "Itna stylish crash try karke dikha!",
+      "Gravity champion — {dist} m! Beat it?",
+      "Ek crash, {spins} spins! Challenge accepted?",
+      "Scooter ne break le liya, ab teri baari!",
+      "Score {score}! Isse upar nikal ke dikha!",
+      "Stunt solid tha — {dist} m! Try kar?",
+      "Road pe kam, hawa mein {air} s! Beat me?",
+      "Replay mein {spins} spins! Tera kitna?"
+    ];
+
+    const CHALLENGE_WIN_LINES = [
+      "Biryani delivered, ab teri baari!",
+      "Sirf {crashes} crashes! Beat karke dikha!",
+      "Customer khush! Tum bhi kar lo?",
+      "{stars} stars, score {score}! Match karega?",
+      "Garam biryani {pct}% safe! Tera score?",
+      "Bina brake ke {score} pts! Challenge accepted?",
+      "Full hero entry: {stars}/5 stars! Beat me!",
+      "Sirf {crashes} baar uda, fir bhi deliver!",
+      "Traffic ko haraya, ab teri baari!",
+      "Customer ne {stars} stars diye! Tujhe kitne?",
+      "Score {score}, biryani {pct}% garam! Try kar!",
+      "Fast delivery in {crashes} crashes! Beat me?",
+      "Pappu ka swag: {stars} stars! Teri baari!",
+      "Delivery done, score {score}! Top it?"
+    ];
+
+    const _lastPickIdx = {};
+    function pickNoRepeat(arr, key) {
+      if (!arr || !arr.length) return "";
+      if (arr.length === 1) return arr[0];
+      let idx = Math.floor(Math.random() * arr.length);
+      if (idx === _lastPickIdx[key]) idx = (idx + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
+      _lastPickIdx[key] = idx;
+      return arr[idx];
+    }
+
+    function formatChallengeLine(kind, data) {
+      const pool = kind === "win" ? CHALLENGE_WIN_LINES : CHALLENGE_CRASH_LINES;
+      let tpl = pickNoRepeat(pool, "chal_" + kind);
+      const d = data || {};
+      const crashes = Math.max(0, Math.round(d.crashes || 0));
+      if (kind === "win" && crashes === 0 && tpl.includes("{crashes}")) {
+        tpl = "Zero crashes delivery! Beat karke dikha!";
+      }
+      return tpl
+        .replace(/\{dist\}/g, Number(d.dist || 0).toFixed(1))
+        .replace(/\{spins\}/g, String(Math.max(1, Math.round(d.spins || 1))))
+        .replace(/\{air\}/g, Number(d.airTime || 0).toFixed(1))
+        .replace(/\{score\}/g, String(Math.max(0, Math.round(d.score || 0))))
+        .replace(/\{crashes\}/g, String(crashes))
+        .replace(/\{stars\}/g, String(Math.max(1, Math.round(d.stars || 1))))
+        .replace(/\{pct\}/g, String(Math.max(0, Math.round(d.pct || 0))));
+    }
 
     // =========================================================================
     // === CHANGE ZONE DATA HERE (4 themed zones + Endless mode) ===
@@ -1376,6 +2034,30 @@
       try { return new URLSearchParams(location.search).get("adtest") === "1"; } catch (_) { return false; }
     })();
 
+    function sanitizeName(str) {
+      try {
+        return String(str || "").replace(/[^a-zA-Z0-9 _-]/g, "").replace(/\s+/g, " ").trim().slice(0, 12);
+      } catch (_) {
+        return "";
+      }
+    }
+
+    const challengeParam = (() => {
+      try {
+        const sp = new URLSearchParams(location.search);
+        const rawSeed = sp.get("seed");
+        const rawBeat = sp.get("beat");
+        if (!rawSeed && !rawBeat) return null;
+        const parsedSeed = rawSeed && /^\d+$/.test(rawSeed) ? (Number(rawSeed) >>> 0) : (rawSeed ? hashString(rawSeed) : 0);
+        const parsedBeat = rawBeat !== null && !Number.isNaN(Number(rawBeat)) ? Math.max(0, Math.round(Number(rawBeat))) : null;
+        const parsedName = sanitizeName(sp.get("name"));
+        if (parsedBeat === null && !parsedSeed) return null;
+        return { seed: parsedSeed || hashString("default"), beat: parsedBeat, name: parsedName || "Friend" };
+      } catch (_) {
+        return null;
+      }
+    })();
+
     const prefs = {
       muted: !!safeStorage.get("muted", false),
       musicMuted: !!safeStorage.get("musicMuted", false),
@@ -1386,8 +2068,40 @@
       tutorialSeen: !!safeStorage.get("tutorialSeen", false),
       completedOnce: !!safeStorage.get("completedOnce", false),
       hardMode: !!safeStorage.get("hardMode", false),
-      unlockedZone: Number(safeStorage.get("unlockedZone", 0))
+      unlockedZone: Number(safeStorage.get("unlockedZone", 0)),
+      reelMode: !!safeStorage.get("reelMode", false),
+      playerName: sanitizeName(safeStorage.get("playerName", "")),
+      activeOutfit: String(safeStorage.get("activeOutfit", "default"))
     };
+
+    const OUTFITS = [
+      { id: "default", name: "Classic Cap", rule: "Default", test: () => true },
+      { id: "pot", name: "Steel Pot Helmet", rule: "3 crashes", test: (s) => s.crashes >= 3 },
+      { id: "shades", name: "Hero Shades", rule: "1 delivery or 100m", test: (s) => s.deliveries >= 1 || s.totalDist >= 100 },
+      { id: "pads", name: "Cricket Pads", rule: "10 crashes", test: (s) => s.crashes >= 10 },
+      { id: "turban", name: "Wedding Turban", rule: "2 deliveries or 2-day streak", test: (s) => s.deliveries >= 2 || s.streak >= 2 },
+      { id: "cape", name: "Superhero Cape", rule: "3-day streak or 1500m", test: (s) => s.streak >= 3 || s.totalDist >= 1500 }
+    ];
+
+    const playerStats = (() => {
+      const s = safeStorage.get("playerStats", null);
+      return {
+        crashes: Number((s && s.crashes) || 0),
+        deliveries: Number((s && s.deliveries) || 0),
+        totalDist: Number((s && s.totalDist) || 0),
+        streak: Number((s && s.streak) || 0),
+        lastDailyDate: String((s && s.lastDailyDate) || ""),
+        bestDailyDist: Number((s && s.bestDailyDist) || 0)
+      };
+    })();
+
+    const unlockedOutfits = (() => {
+      const saved = safeStorage.get("unlockedOutfits", null);
+      const list = Array.isArray(saved) ? saved.filter(id => OUTFITS.some(o => o.id === id)) : [];
+      if (!list.includes("default")) list.unshift("default");
+      return list;
+    })();
+    if (!unlockedOutfits.includes(prefs.activeOutfit)) prefs.activeOutfit = "default";
 
     // UI Helper refs
     const $ = (id) => document.getElementById(id);
@@ -1398,7 +2112,8 @@
       pause: $("pause-modal"), interstitial: $("interstitial-modal"), rewarded: $("rewarded-modal"),
       toast: $("toast"), fx: $("fx-layer"), speedLines: $("speed-lines"),
       tutorial: $("tutorial-tip"), zoneBanner: $("zone-banner"),
-      bannerWrap: $("ad-banner-wrap"), bannerSlot: $("ad-banner-slot")
+      bannerWrap: $("ad-banner-wrap"), bannerSlot: $("ad-banner-slot"),
+      fullscreenBtn: $("btn-fullscreen"), viewportDebug: $("viewport-debug"), safeProbe: $("safe-area-probe")
     };
 
     let toastTimer = 0;
@@ -1449,6 +2164,7 @@
       ui.bannerSlot.innerHTML = "";
       if (!cfg || !cfg.enabled) {
         ui.bannerWrap.classList.remove("active");
+        setTimeout(() => { if (typeof onResize === "function") onResize(); }, 40);
         return;
       }
       const hasCode = !!(cfg.code && cfg.code.trim());
@@ -2173,13 +2889,19 @@
     renderer.shadowMap.enabled = false; // Cheap blob shadows by default (fast everywhere!)
     ui.host.appendChild(renderer.domElement);
 
-    // Context loss handling
+    // Context loss handling & clean restore
+    let contextLost = false;
     renderer.domElement.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
+      contextLost = true;
       if (gameState === "playing") pauseGame();
       showToast("3D graphics paused — restoring...", 3000);
     }, false);
     renderer.domElement.addEventListener("webglcontextrestored", () => {
+      contextLost = false;
+      onResize();
+      try { renderer.render(scene, camera); } catch (_) {}
+      lastTime = performance.now();
       showToast("3D restored! Ready to ride.");
     }, false);
 
@@ -2674,6 +3396,8 @@
       capBrim.scale.set(0.84, 0.08, 0.52); capBrim.position.set(0, 0.42, 0.48); capBrim.rotation.x = 0.14;
       addOutline(capBrim, 1.07);
       g.add(skull, earL, earR, capCrown, capBrim);
+      g.userData.capCrown = capCrown;
+      g.userData.capBrim = capBrim;
       return g;
     }
 
@@ -2710,7 +3434,89 @@
       }
       stars.visible = false;
 
-      return { head, torso, scarf, leftArm, rightArm, leftLeg, rightLeg, scooter, biryani, stars };
+      // Unlockable low-poly outfits attached directly to Pappu's rig
+      const pot = new THREE.Group();
+      const potBowl = new THREE.Mesh(G.cyl8, toonMat(0xCFD8DC, { emissive: 0x37474F, emissiveIntensity: 0.15 }));
+      potBowl.scale.set(1.12, 0.42, 1.12); potBowl.position.set(0, 0.56, 0); addOutline(potBowl, 1.05);
+      const potRim = new THREE.Mesh(G.cyl8, toonMat(0x90A4AE));
+      potRim.scale.set(1.24, 0.07, 1.24); potRim.position.set(0, 0.39, 0);
+      const potHandle = new THREE.Mesh(G.box, toonMat(0x222230));
+      potHandle.scale.set(0.14, 0.1, 0.7); potHandle.position.set(0, 0.58, -0.78);
+      pot.add(potBowl, potRim, potHandle);
+      pot.visible = false;
+      head.add(pot);
+
+      const shades = new THREE.Group();
+      const sLensL = new THREE.Mesh(G.box, toonMat(0x111118));
+      sLensL.scale.set(0.32, 0.18, 0.07); sLensL.position.set(-0.2, 0.08, 0.46);
+      const sLensR = sLensL.clone(); sLensR.position.x = 0.2;
+      const sBridge = new THREE.Mesh(G.box, toonMat(0xFFB703));
+      sBridge.scale.set(0.14, 0.05, 0.07); sBridge.position.set(0, 0.1, 0.46);
+      const sFrame = new THREE.Mesh(G.box, toonMat(0xFFB703));
+      sFrame.scale.set(0.84, 0.045, 0.06); sFrame.position.set(0, 0.18, 0.45);
+      shades.add(sLensL, sLensR, sBridge, sFrame);
+      shades.visible = false;
+      head.add(shades);
+
+      const turban = new THREE.Group();
+      const tBase = new THREE.Mesh(G.cyl8, toonMat(0xE91E63));
+      tBase.scale.set(1.22, 0.42, 1.18); tBase.position.set(0, 0.56, 0); addOutline(tBase, 1.05);
+      const tBand = new THREE.Mesh(G.cyl8, toonMat(0xFFB703));
+      tBand.scale.set(1.25, 0.12, 1.2); tBand.position.set(0, 0.52, 0);
+      const tJewel = new THREE.Mesh(G.octa, toonMat(0x00BCD4, { emissive: 0x00ACC1, emissiveIntensity: 0.4 }));
+      tJewel.scale.setScalar(0.18); tJewel.position.set(0, 0.62, 0.58);
+      const tPlume = new THREE.Mesh(G.box, toonMat(0xFFF8E7));
+      tPlume.scale.set(0.12, 0.36, 0.16); tPlume.position.set(0, 0.88, 0.36); tPlume.rotation.x = -0.3;
+      turban.add(tBase, tBand, tJewel, tPlume);
+      turban.visible = false;
+      head.add(turban);
+
+      const cape = new THREE.Group();
+      const cCloth = new THREE.Mesh(G.box, toonMat(0xE53935));
+      cCloth.scale.set(0.82, 0.96, 0.08); cCloth.position.set(0, -0.08, -0.36); cCloth.rotation.x = 0.28;
+      addOutline(cCloth, 1.04);
+      cape.add(cCloth);
+      cape.visible = false;
+      torso.add(cape);
+
+      const padMat = toonMat(0xFFF8E7);
+      const padStrap = toonMat(0x1E88E5);
+      const padL = new THREE.Group();
+      const pLBody = new THREE.Mesh(G.box, padMat);
+      pLBody.scale.set(0.32, 0.52, 0.14); pLBody.position.set(0, -0.04, 0.16); addOutline(pLBody, 1.05);
+      const pLBar = new THREE.Mesh(G.box, padStrap);
+      pLBar.scale.set(0.34, 0.08, 0.16); pLBar.position.set(0, 0.08, 0.16);
+      padL.add(pLBody, pLBar);
+      padL.visible = false;
+      leftLeg.add(padL);
+
+      const padR = padL.clone();
+      padR.visible = false;
+      rightLeg.add(padR);
+
+      const outfits = { pot, shades, turban, cape, pads: [padL, padR] };
+      return { head, torso, scarf, leftArm, rightArm, leftLeg, rightLeg, scooter, biryani, stars, outfits };
+    }
+
+    function applyOutfitToRig(parts, outfitId) {
+      if (!parts || !parts.outfits) return;
+      const o = parts.outfits;
+      o.pot.visible = outfitId === "pot";
+      o.shades.visible = outfitId === "shades";
+      o.turban.visible = outfitId === "turban";
+      o.cape.visible = outfitId === "cape";
+      const showPads = outfitId === "pads";
+      o.pads.forEach(p => { p.visible = showPads; });
+      const hideCap = outfitId === "pot" || outfitId === "turban";
+      if (parts.head && parts.head.userData) {
+        if (parts.head.userData.capCrown) parts.head.userData.capCrown.visible = !hideCap;
+        if (parts.head.userData.capBrim) parts.head.userData.capBrim.visible = !hideCap;
+      }
+    }
+
+    function applyActiveOutfit() {
+      applyOutfitToRig(pParts, prefs.activeOutfit);
+      applyOutfitToRig(rParts, prefs.activeOutfit);
     }
 
     // Active rider rig
@@ -4061,15 +4867,52 @@
         ? `${failCard.mp4W}x${failCard.mp4H}`
         : (failCard.activeFormat === "gif" ? `${failCard.gifW}x${failCard.gifH}` : "card");
       const bpsK = Math.round((failCard.mp4BpsUsed || 0) / 1000);
-      const txt = `path:${failCard.renderPath}${failCard.msaaUsed ? "(msaa4)" : ""} res:${res} bps:${bpsK}k gen:${failCard.genTimeMs}ms fps:${failCard.lastPassFps} fmt:${failCard.activeFormat} mime:${mime} size:${kb}KB frames:${frames} clip:${failCard.mp4W}x${failCard.mp4H} gif:${failCard.gifW}x${failCard.gifH} gifValid:${failCard.gifValid} err:${failCard.lastShareError}`;
+      const chalType = challengeState.selectedType || (failCard.mode === "win" ? "win" : "fail");
+      const chalHl = Math.round(challengeState.highlightScore || 0);
+      const chalLineShort = (challengeState.lastLine || "-").slice(0, 36);
+      const shareLen = challengeState.lastShareTextLen || 0;
+      const txt = `clip:${chalType} hl:${chalHl} chalLine:"${chalLineShort}" shareLen:${shareLen} | path:${failCard.renderPath}${failCard.msaaUsed ? "(msaa4)" : ""} res:${res} bps:${bpsK}k gen:${failCard.genTimeMs}ms fps:${failCard.lastPassFps} fmt:${failCard.activeFormat} mime:${mime} size:${kb}KB frames:${frames} gifValid:${failCard.gifValid} err:${failCard.lastShareError}`;
       const elR = $("share-debug-replay");
       const elW = $("share-debug-result");
       if (elR) { elR.textContent = txt; elR.classList.add("visible"); }
       if (elW) { elW.textContent = txt; elW.classList.add("visible"); }
+      updateViewportDebug();
+    }
+
+    function syncChallengeButtons() {
+      const hasMp4Support = !!pickSupportedMp4Mime();
+      const readyFile = failCard.mp4File || (failCard.gifValid === "OK" ? failCard.gifFile : null) || failCard.staticPngFile;
+      const isWinScreen = gameState === "result";
+      const cBtn = $(isWinScreen ? "btn-challenge-friend" : "btn-challenge-fail");
+      if (cBtn) {
+        if (readyFile) {
+          cBtn.textContent = "Challenge a friend";
+        } else if (failCard.encoding && hasMp4Support) {
+          cBtn.textContent = "Preparing clip...";
+        } else {
+          cBtn.textContent = "Challenge a friend";
+        }
+      }
+      const pWin = $("chal-pick-win");
+      const pFail = $("chal-pick-fail");
+      const hasFail = !!(bestCrashClip && bestCrashClip.frames && bestCrashClip.frames.length >= 4);
+      if (pWin) {
+        pWin.classList.toggle("selected", challengeState.selectedType === "win");
+        pWin.classList.toggle("is-best", challengeState.bestType === "win");
+        const sw = $("chal-sub-win");
+        if (sw) sw.textContent = `${starsCount}/5 · ${Math.floor(runScore)}`;
+      }
+      if (pFail) {
+        pFail.disabled = !hasFail;
+        pFail.classList.toggle("selected", challengeState.selectedType === "fail");
+        pFail.classList.toggle("is-best", hasFail && challengeState.bestType === "fail");
+        const sf = $("chal-sub-fail");
+        if (sf) sf.textContent = hasFail ? `${bestCrashClip.stats.dist.toFixed(1)}m · HL ${bestCrashClip.highlightScore}` : "No crash";
+      }
     }
 
     function syncShareButtons(mode) {
-      const isWin = mode === "win";
+      const isWin = gameState === "result" ? true : (mode === "win");
       const vBtn = $(isWin ? "btn-result-share" : "btn-share-fail");
       const gBtn = $(isWin ? "btn-result-share-gif" : "btn-share-fail-gif");
       const hasMp4Support = !!pickSupportedMp4Mime();
@@ -4109,6 +4952,7 @@
           gBtn.textContent = "Share GIF";
         }
       }
+      syncChallengeButtons();
       updateShareDebugLine();
     }
 
@@ -4190,22 +5034,47 @@
       const barW = w - barX * 2;
       const barY = h - safeBottom - barH;
 
-      // Meme caption sticker ABOVE the scorecard (never overlapping, inside safe area)
-      const cap = (opts.caption || (opts.mode === "win" ? "Delivered!" : "OOPS!")).slice(0, 34);
-      const capH = Math.round(34 * s);
-      const capY = barY - capH - Math.round(10 * s);
-      const capX = Math.round(16 * s);
-      ctx.fillStyle = opts.mode === "win" ? "#00ACC1" : "#E91E63";
+      // Meme / Challenge banner sticker ABOVE the scorecard (never overlapping, inside safe area)
+      const capRaw = opts.challengeBanner || opts.caption || (opts.mode === "win" ? "Delivered!" : "OOPS!");
+      const cap = String(capRaw).slice(0, 42);
+      const capH = Math.round(32 * s);
+      const capY = barY - capH - Math.round(8 * s);
+      const capX = Math.round(14 * s);
+      ctx.fillStyle = opts.challengeBanner ? "#FFB703" : (opts.mode === "win" ? "#00ACC1" : "#E91E63");
       ctx.strokeStyle = "#1B1B2F";
       ctx.lineWidth = Math.max(2.6, 3 * s);
       drawRoundRect(ctx, capX, capY, w - capX * 2, capH, Math.round(9 * s));
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#FFF8E7";
-      ctx.font = `900 ${Math.round(15 * s)}px Arial Black, Trebuchet MS, sans-serif`;
+      ctx.fillStyle = opts.challengeBanner ? "#1B1B2F" : "#FFF8E7";
+      ctx.font = `900 ${Math.round(14 * s)}px Arial Black, Trebuchet MS, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      fillOutlinedText(ctx, cap, w * 0.5, capY + capH * 0.5, w - Math.round(48 * s), Math.max(2.4, 2.8 * s));
+      if (opts.challengeBanner) {
+        ctx.fillText(cap, w * 0.5, capY + capH * 0.52, w - Math.round(42 * s));
+      } else {
+        fillOutlinedText(ctx, cap, w * 0.5, capY + capH * 0.5, w - Math.round(48 * s), Math.max(2.4, 2.8 * s));
+      }
+
+      // Bold "CAN YOU BEAT ME?" badge right above the banner (compact, stays well below Pappu's face)
+      if (opts.challengeBadge) {
+        const badgeText = `CAN YOU BEAT ME? · ${opts.challengeBadge}`;
+        const badgeH = Math.round(24 * s);
+        const badgeY = capY - badgeH - Math.round(6 * s);
+        const badgeW = Math.min(w - Math.round(36 * s), Math.round(270 * s));
+        const badgeX = Math.round((w - badgeW) * 0.5);
+        ctx.fillStyle = opts.mode === "win" ? "#00ACC1" : "#E91E63";
+        ctx.strokeStyle = "#1B1B2F";
+        ctx.lineWidth = Math.max(2.2, 2.5 * s);
+        drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, Math.round(12 * s));
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#FFF8E7";
+        ctx.font = `900 ${Math.round(10.5 * s)}px Arial Black, Trebuchet MS, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(badgeText, w * 0.5, badgeY + badgeH * 0.52, badgeW - Math.round(16 * s));
+      }
 
       // Semi-transparent dark rounded scorecard strip
       ctx.fillStyle = "rgba(16,16,32,0.84)";
@@ -4721,6 +5590,7 @@
               ? `Video (${Math.round(failCard.mp4File.size / 1024)} KB) & GIF (${kb} KB)`
               : `GIF ready (${kb} KB)`;
           }
+          saveCurrentClipToCache(mode === "win" ? "win" : "fail");
         } else {
           failCard.gifValid = "FAIL";
           failCard.gifBlob = null;
@@ -4951,14 +5821,21 @@
     // Native 9:16 real-time render-target pass (540x960 @ 30fps / 3Mbps -> step down 450x800 -> crop fallback)
     function startNativeClipPass(mode, targetW, targetH, targetBps, isStepDown) {
       const isWin = mode === "win";
-      const statusEl = $(isWin ? "result-card-status" : "fail-card-status");
-      const progEl = $(isWin ? "result-card-prog-fill" : "fail-card-prog-fill");
-      const pCanvas = $(isWin ? "result-card-preview" : "fail-card-preview");
+      const onResult = gameState === "result";
+      const statusEl = $(onResult ? "result-card-status" : (isWin ? "result-card-status" : "fail-card-status"));
+      const progEl = $(onResult ? "result-card-prog-fill" : (isWin ? "result-card-prog-fill" : "fail-card-prog-fill"));
+      const pCanvas = $(onResult ? "result-card-preview" : (isWin ? "result-card-preview" : "fail-card-preview"));
       const pCtx = pCanvas ? pCanvas.getContext("2d") : null;
       const myGen = failCard.gen;
 
+      // For fail clips built from the result screen, use the run's best crash clip!
+      const useBestCrash = !isWin && onResult && bestCrashClip && bestCrashClip.frames && bestCrashClip.frames.length >= 4;
+      const activeFrames = useBestCrash ? bestCrashClip.frames : replayFrames;
+      const activeImpact = useBestCrash ? bestCrashClip.impactFrame : replayImpactFrame;
+      const activeFailStats = useBestCrash ? bestCrashClip.stats : failStats;
+
       // Require stored replay frames for crash pass
-      if (!isWin && (!replayFrames || replayFrames.length < 4)) {
+      if (!isWin && (!activeFrames || activeFrames.length < 4)) {
         runCropFallbackPass(mode, myGen);
         return;
       }
@@ -5025,8 +5902,8 @@
       let framesRendered = 0;
       let failed = false;
       let mrStarted = false;
-      const startFrameIdx = Math.max(0, replayImpactFrame - 8);
-      const endFrameIdx = Math.max(startFrameIdx + 1, replayFrames.length - 1);
+      const startFrameIdx = Math.max(0, activeImpact - 8);
+      const endFrameIdx = Math.max(startFrameIdx + 1, activeFrames.length - 1);
 
       const finishPass = () => {
         if (failCard.gen !== myGen) return;
@@ -5088,6 +5965,7 @@
               failCard.activeFormat = "mp4";
               const kb = Math.round(blob.size / 1024);
               if (statusEl) statusEl.textContent = `Video ready (${kb} KB) • GIF...`;
+              saveCurrentClipToCache(isWin ? "win" : "fail");
             } else {
               failCard.mp4Blob = null;
               failCard.mp4File = null;
@@ -5117,7 +5995,7 @@
         try {
           if (!isWin) {
             const fi = Math.min(endFrameIdx, startFrameIdx + Math.round(normT * (endFrameIdx - startFrameIdx)));
-            applyReplayFrame(replayFrames[fi]);
+            applyReplayFrame(activeFrames[fi]);
             updateClipCameraForCrash(normT, framesRendered === 0);
           } else {
             updateClipCameraForWin(normT, framesRendered === 0);
@@ -5137,19 +6015,28 @@
         const flashT = (normT - flashStart) / flashDur;
         const flashAlpha = (!isWin && flashT >= 0 && flashT <= 1) ? (1 - flashT) * 0.85 : 0;
 
+        const cLine = isWin ? challengeState.winLine : (onResult ? challengeState.failLine : (challengeState.failLine || failStats.caption));
+        const cBadge = isWin
+          ? `Delivered in ${zoneCrashes} ${zoneCrashes === 1 ? "crash" : "crashes"}`
+          : `My ${activeFailStats.dist.toFixed(1)} m flight`;
+
         stampCardOverlay(failCardCtx, w, h, isWin ? {
           mode: "win",
           stars: winClip.winStars,
           score: winClip.winScore,
           pct: winClip.winPct,
           caption: winClip.winQuote,
+          challengeBanner: cLine,
+          challengeBadge: cBadge,
           flashAlpha: 0
         } : {
           mode: "crash",
-          dist: failStats.dist,
-          spins: failStats.spins,
-          score: failStats.score,
-          caption: failStats.caption || "OOPS!",
+          dist: activeFailStats.dist,
+          spins: activeFailStats.spins,
+          score: activeFailStats.score,
+          caption: activeFailStats.caption || "OOPS!",
+          challengeBanner: cLine,
+          challengeBadge: cBadge,
           flashAlpha
         });
 
@@ -5168,6 +6055,9 @@
           const snapImg = gifScaleCtx.getImageData(0, 0, GIF_W, GIF_H);
           failCard.gifFramesBuf.push(snapImg);
           if (pCtx) pCtx.putImageData(snapImg, 0, 0);
+          if (failCard.gifFramesBuf.length === 2 || failCard.gifFramesBuf.length === 1) {
+            paintChallengeThumb(isWin ? "win" : "fail", failCardCanvas);
+          }
           nextGifSec = elapsedSec + targetGifGap;
         }
 
@@ -5235,12 +6125,18 @@
         const normT = i / Math.max(1, n - 1);
         const flashT = (normT - 0.25) / 0.12;
         const flashAlpha = (!isWin && flashT >= 0 && flashT <= 1) ? (1 - flashT) * 0.85 : 0;
+        const cLine = isWin ? challengeState.winLine : (challengeState.failLine || failStats.caption);
+        const cBadge = isWin
+          ? `Delivered in ${zoneCrashes} ${zoneCrashes === 1 ? "crash" : "crashes"}`
+          : `My ${failStats.dist.toFixed(1)} m flight`;
         stampCardOverlay(failCardCtx, cw, ch, isWin ? {
           mode: "win",
           stars: winClip.winStars,
           score: winClip.winScore,
           pct: winClip.winPct,
           caption: winClip.winQuote,
+          challengeBanner: cLine,
+          challengeBadge: cBadge,
           flashAlpha: 0
         } : {
           mode: "crash",
@@ -5248,12 +6144,15 @@
           spins: failStats.spins,
           score: failStats.score,
           caption: failStats.caption || "OOPS!",
+          challengeBanner: cLine,
+          challengeBadge: cBadge,
           flashAlpha
         });
         gifScaleCtx.imageSmoothingEnabled = true;
         gifScaleCtx.imageSmoothingQuality = "high";
         gifScaleCtx.drawImage(failCardCanvas, 0, 0, GIF_W, GIF_H);
         failCard.gifFramesBuf.push(gifScaleCtx.getImageData(0, 0, GIF_W, GIF_H));
+        if (i === 1) paintChallengeThumb(isWin ? "win" : "fail", failCardCanvas);
       }
 
       startPreviewLoop(mode, myGen);
@@ -5338,8 +6237,10 @@
       startNativeClipPass("crash", CLIP_W, CLIP_H, VIDEO_BPS, false);
     }
 
+    let sheetCustomUrl = "";
+
     function copyGameLinkSilent() {
-      const link = getShareUrl();
+      const link = sheetCustomUrl || getShareUrl();
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(link).catch(() => {});
@@ -5347,16 +6248,17 @@
       } catch (_) {}
     }
 
-    function openSaveShareSheet(isResult, preferFormat) {
+    function openSaveShareSheet(isResult, preferFormat, customUrl) {
       try {
         revokeSheetUrl();
+        sheetCustomUrl = customUrl || "";
         const sheet = $("save-share-sheet");
         const img = $("save-share-img");
         const vid = $("save-share-video");
         const dl = $("save-share-download");
         const hint = $("save-share-hint");
         const urlEl = $("save-share-url");
-        urlEl.textContent = getShareUrl();
+        urlEl.textContent = sheetCustomUrl || getShareUrl();
 
         let blob = null, fileName = "pappu-clip.mp4", isVideo = false, isGif = false;
         if (preferFormat === "gif" && failCard.gifBlob) {
@@ -5481,7 +6383,369 @@
     let doubleHealthUsedZone = -1;
     let runScore = 0, jugaadCombo = 0, comboTimer = 0, chaiCount = 0;
     let warnTimer = 0, funeralMode = false;
+    let activeSeed = 0;
+    let lastFailWasFotd = false, lastFailReaction = "";
+    let pendingUnlockOutfit = null, currentUnlockOutfit = null;
+    let reelCountdownTimer = 0, reelCountdownActive = false;
+    let preCrashCombo = 0;
+    let bestCrashClip = null; // { frames, impactFrame, stats, highlightScore, combo }
+    const clipCache = { win: null, fail: null };
+    const challengeState = {
+      selectedType: "fail", // "win" | "fail"
+      bestType: "fail",     // "win" | "fail"
+      winLine: "",
+      failLine: "",
+      lastLine: "",
+      highlightScore: 0,
+      lastShareTextLen: 0
+    };
     const zoneFailStreak = safeStorage.get("zoneFailStreak", {});
+
+    // ---- Viral helpers: Challenge links, Reel mode, Outfits, Daily streak ----
+    function paintChallengeThumb(type, srcCanvas) {
+      try {
+        const cv = $(type === "win" ? "chal-thumb-win" : "chal-thumb-fail");
+        if (!cv || !srcCanvas) return;
+        const g = cv.getContext("2d");
+        if (!g) return;
+        g.drawImage(srcCanvas, 0, 0, cv.width, cv.height);
+      } catch (_) {}
+    }
+
+    function saveCurrentClipToCache(type) {
+      if (type !== "win" && type !== "fail") return;
+      clipCache[type] = {
+        mp4Blob: failCard.mp4Blob,
+        mp4File: failCard.mp4File,
+        mp4Frames: failCard.mp4Frames,
+        mp4W: failCard.mp4W,
+        mp4H: failCard.mp4H,
+        mp4BpsUsed: failCard.mp4BpsUsed,
+        gifBlob: failCard.gifBlob,
+        gifFile: failCard.gifFile,
+        gifValid: failCard.gifValid,
+        gifW: failCard.gifW,
+        gifH: failCard.gifH,
+        gifFrames: failCard.gifFrames,
+        staticPngBlob: failCard.staticPngBlob,
+        staticPngFile: failCard.staticPngFile,
+        activeFormat: failCard.activeFormat,
+        renderPath: failCard.renderPath,
+        msaaUsed: failCard.msaaUsed,
+        genTimeMs: failCard.genTimeMs,
+        lastPassFps: failCard.lastPassFps,
+        gifFramesBuf: failCard.gifFramesBuf.slice()
+      };
+    }
+
+    function applyCachedClipToCard(type) {
+      const c = clipCache[type];
+      if (!c) return false;
+      failCard.gen++;
+      stopCardTimers();
+      failCard.encoding = false;
+      failCard.mode = type === "win" ? "win" : "crash";
+      failCard.mp4Blob = c.mp4Blob;
+      failCard.mp4File = c.mp4File;
+      failCard.mp4Frames = c.mp4Frames;
+      failCard.mp4W = c.mp4W;
+      failCard.mp4H = c.mp4H;
+      failCard.mp4BpsUsed = c.mp4BpsUsed;
+      failCard.gifBlob = c.gifBlob;
+      failCard.gifFile = c.gifFile;
+      failCard.gifValid = c.gifValid;
+      failCard.gifW = c.gifW;
+      failCard.gifH = c.gifH;
+      failCard.gifFrames = c.gifFrames;
+      failCard.staticPngBlob = c.staticPngBlob;
+      failCard.staticPngFile = c.staticPngFile;
+      failCard.activeFormat = c.activeFormat;
+      failCard.renderPath = c.renderPath;
+      failCard.msaaUsed = c.msaaUsed;
+      failCard.genTimeMs = c.genTimeMs;
+      failCard.lastPassFps = c.lastPassFps;
+      failCard.gifFramesBuf = c.gifFramesBuf.slice();
+      const statusEl = $("result-card-status");
+      const progEl = $("result-card-prog-fill");
+      if (progEl) progEl.style.width = "100%";
+      if (statusEl) {
+        statusEl.textContent = c.mp4File
+          ? `Video ready (${Math.round(c.mp4File.size / 1024)} KB)`
+          : (c.gifFile ? `GIF ready (${Math.round(c.gifFile.size / 1024)} KB)` : "Card ready");
+      }
+      startPreviewLoop(failCard.mode === "win" ? "win" : "crash", failCard.gen);
+      syncShareButtons(failCard.mode);
+      return true;
+    }
+
+    function selectChallengeClipType(type) {
+      if (type !== "win" && type !== "fail") return;
+      if (type === "fail" && !(bestCrashClip && bestCrashClip.frames && bestCrashClip.frames.length >= 4)) return;
+      challengeState.selectedType = type;
+      challengeState.lastLine = type === "win" ? challengeState.winLine : challengeState.failLine;
+      challengeState.highlightScore = type === "win"
+        ? Math.round(winClip.bestScore || runScore)
+        : Math.round(bestCrashClip ? bestCrashClip.highlightScore : (failStats.score || 0));
+      syncChallengeButtons();
+      updateShareDebugLine();
+      if (applyCachedClipToCard(type)) return;
+      // Not cached yet — build it now using the native 9:16 pipeline!
+      failCard.gen++;
+      stopCardTimers();
+      failCard.mp4Blob = null; failCard.mp4File = null;
+      failCard.gifBlob = null; failCard.gifFile = null; failCard.gifValid = "N/A";
+      failCard.activeFormat = "none";
+      failCard.mode = type === "win" ? "win" : "crash";
+      startNativeClipPass(failCard.mode, CLIP_W, CLIP_H, VIDEO_BPS, false);
+    }
+
+    function getCleanBaseUrl() {
+      try {
+        if (GAME_URL && GAME_URL !== "https://YOUR-BLOG-URL") return GAME_URL.split("?")[0];
+        return location.origin + location.pathname;
+      } catch (_) {
+        return getShareUrl().split("?")[0];
+      }
+    }
+
+    function buildChallengeUrl(scoreVal) {
+      const base = getCleanBaseUrl();
+      const s = Math.max(0, Math.round(scoreVal || 0));
+      const nm = sanitizeName(prefs.playerName);
+      const q = new URLSearchParams();
+      q.set("seed", String(activeSeed >>> 0));
+      q.set("beat", String(s));
+      if (nm) q.set("name", nm);
+      return `${base}?${q.toString()}`;
+    }
+
+    // SYNCHRONOUS Challenge-a-friend click handler: NO await, NO encoding, NO promise chain before navigator.share()
+    function shareChallenge(scoreVal, isResult) {
+      try {
+        const chalType = isResult ? challengeState.selectedType : "fail";
+        const chalLine = (chalType === "win" ? challengeState.winLine : challengeState.failLine) ||
+          formatChallengeLine(chalType, chalType === "win"
+            ? { score: scoreVal, crashes: zoneCrashes, stars: starsCount, pct: winClip.winPct }
+            : { dist: failStats.dist, spins: failStats.spins, airTime: failStats.airTime, score: scoreVal, crashes: zoneCrashes });
+        const url = buildChallengeUrl(scoreVal);
+        // Put the FULL link inside text itself because some apps drop a separate url field!
+        const shareText = `${chalLine} Beat my score: ${url}`;
+        challengeState.lastLine = chalLine;
+        challengeState.lastShareTextLen = shareText.length;
+
+        const file = failCard.mp4File || (failCard.gifValid === "OK" ? failCard.gifFile : null) || failCard.staticPngFile;
+        const fmt = failCard.mp4File ? "video" : ((failCard.gifValid === "OK" && failCard.gifFile) ? "gif" : "png");
+        failCard.lastShareError = "none";
+        updateShareDebugLine();
+
+        if (file && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+          let canSend = false;
+          try { canSend = navigator.canShare({ files: [file] }); } catch (_) { canSend = false; }
+          if (canSend) {
+            try {
+              const p = navigator.share({ files: [file], text: shareText });
+              if (p && typeof p.catch === "function") {
+                p.catch((err) => {
+                  if (err && err.name === "AbortError") return;
+                  failCard.lastShareError = (err && err.name) || "Error";
+                  updateShareDebugLine();
+                  openSaveShareSheet(isResult, fmt, url);
+                });
+              }
+              return;
+            } catch (err) {
+              if (err && err.name === "AbortError") return;
+              failCard.lastShareError = (err && err.name) || "Error";
+              updateShareDebugLine();
+              openSaveShareSheet(isResult, fmt, url);
+              return;
+            }
+          }
+        }
+        // Fallback: Save & Share sheet with the exact challenge URL & copy-link button
+        openSaveShareSheet(isResult, fmt, url);
+      } catch (_) {
+        showToast("Could not share right now.");
+      }
+    }
+
+    function updateChallengeBanner() {
+      try {
+        const el = $("challenge-banner");
+        if (!el) return;
+        if (challengeParam && challengeParam.beat !== null && (gameState === "title" || gameState === "playing")) {
+          el.textContent = `Beat ${challengeParam.name}'s score: ${challengeParam.beat}!`;
+          el.classList.add("visible");
+        } else {
+          el.classList.remove("visible");
+        }
+      } catch (_) {}
+    }
+
+    function getWatermarkHost() {
+      try {
+        if (GAME_URL && GAME_URL !== "https://YOUR-BLOG-URL") return GAME_URL.replace(/^https?:\/\//, "").slice(0, 28);
+        return (location.host || "pappuexpress").slice(0, 28);
+      } catch (_) {
+        return "pappuexpress";
+      }
+    }
+
+    function syncReelModeUI() {
+      try {
+        const active = !!prefs.reelMode && (gameState === "playing" || gameState === "crashing" || gameState === "replay");
+        document.documentElement.classList.toggle("reel-mode", active);
+        const wm = $("reel-watermark");
+        if (wm) wm.textContent = `Play: ${getWatermarkHost()}`;
+        const pb = $("btn-reel-pause");
+        if (pb) pb.textContent = prefs.reelMode ? "Reel mode: ON" : "Reel mode: OFF";
+      } catch (_) {}
+    }
+
+    function clearReelCountdown() {
+      if (reelCountdownTimer) { clearTimeout(reelCountdownTimer); reelCountdownTimer = 0; }
+      reelCountdownActive = false;
+      const el = $("reel-countdown");
+      if (el) el.classList.remove("visible");
+    }
+
+    function runReelCountdown(cb) {
+      clearReelCountdown();
+      if (!prefs.reelMode) { if (cb) cb(); return; }
+      const wrap = $("reel-countdown");
+      const num = $("reel-countdown-num");
+      if (!wrap || !num) { if (cb) cb(); return; }
+      reelCountdownActive = true;
+      const seq = ["3", "2", "1", "GO!"];
+      let i = 0;
+      const step = () => {
+        if (gameState !== "playing") { clearReelCountdown(); return; }
+        if (i >= seq.length) {
+          clearReelCountdown();
+          if (cb) cb();
+          return;
+        }
+        num.textContent = seq[i];
+        num.style.transform = "scale(1.22)";
+        wrap.classList.add("visible");
+        try { audio.whoosh(); } catch (_) {}
+        setTimeout(() => { num.style.transform = "scale(1)"; }, 120);
+        i++;
+        reelCountdownTimer = setTimeout(step, i === seq.length ? 340 : 620);
+      };
+      step();
+    }
+
+    function savePlayerStats() {
+      safeStorage.set("playerStats", playerStats);
+    }
+
+    function updateDailyStreak() {
+      try {
+        const tk = todayKey();
+        if (playerStats.lastDailyDate === tk) return;
+        const y = new Date();
+        y.setDate(y.getDate() - 1);
+        const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
+        playerStats.streak = playerStats.lastDailyDate === yk ? playerStats.streak + 1 : 1;
+        playerStats.lastDailyDate = tk;
+        savePlayerStats();
+      } catch (_) {}
+    }
+
+    function checkOutfitUnlocks() {
+      let newest = null;
+      for (let i = 0; i < OUTFITS.length; i++) {
+        const o = OUTFITS[i];
+        if (!unlockedOutfits.includes(o.id) && o.test(playerStats)) {
+          unlockedOutfits.push(o.id);
+          newest = o;
+        }
+      }
+      if (newest) {
+        safeStorage.set("unlockedOutfits", unlockedOutfits);
+        pendingUnlockOutfit = newest;
+      }
+      return newest;
+    }
+
+    function renderOutfitGrid() {
+      const grid = $("outfit-grid");
+      const meta = $("outfit-milestones-line");
+      if (meta) meta.textContent = `Crashes: ${playerStats.crashes} · Deliveries: ${playerStats.deliveries} · Dist: ${Math.floor(playerStats.totalDist)}m · Streak: ${playerStats.streak}d`;
+      if (!grid) return;
+      grid.innerHTML = "";
+      OUTFITS.forEach(o => {
+        const isUnlocked = unlockedOutfits.includes(o.id);
+        const isActive = prefs.activeOutfit === o.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "outfit-item" + (isUnlocked ? "" : " locked") + (isActive ? " active" : "");
+        const title = document.createElement("div");
+        title.textContent = (isUnlocked ? "" : "Locked · ") + o.name;
+        const sub = document.createElement("span");
+        sub.className = "outfit-sub";
+        sub.textContent = isActive ? "Wearing" : (isUnlocked ? "Tap to wear" : o.rule);
+        btn.appendChild(title);
+        btn.appendChild(sub);
+        btn.onclick = () => {
+          if (!isUnlocked) { showToast(`Unlock: ${o.rule}`); return; }
+          prefs.activeOutfit = o.id;
+          safeStorage.set("activeOutfit", o.id);
+          applyActiveOutfit();
+          renderOutfitGrid();
+          showToast(`Wearing ${o.name}!`);
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function openOutfitsModal() {
+      try {
+        renderOutfitGrid();
+        $("outfits-modal").classList.add("visible");
+      } catch (_) {}
+    }
+
+    function drawUnlockCardCanvas(outfit) {
+      const cv = $("unlock-card-canvas");
+      if (!cv) return;
+      const ctx = cv.getContext("2d");
+      if (!ctx) return;
+      ctx.fillStyle = "#FFF8E7";
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = "#FFB703";
+      ctx.fillRect(0, 0, cv.width, 46);
+      ctx.strokeStyle = "#1B1B2F";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, cv.width - 8, cv.height - 8);
+      ctx.fillStyle = "#1B1B2F";
+      ctx.font = "900 18px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("NEW OUTFIT UNLOCKED!", cv.width / 2, 30);
+      // Draw happy Pappu face in center
+      ctx.save();
+      ctx.translate(cv.width / 2 - 48, 56);
+      ctx.scale(96 / 256, 96 / 256);
+      drawFace(ctx, "happy", "#E8AA74", false);
+      ctx.restore();
+      ctx.fillStyle = "#E91E63";
+      ctx.font = "900 20px system-ui, sans-serif";
+      ctx.fillText(outfit.name, cv.width / 2, 178);
+      ctx.fillStyle = "#4A4A68";
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillText(`Unlocked via ${outfit.rule} · ${getWatermarkHost()}`, cv.width / 2, 202);
+    }
+
+    function showUnlockModal(outfit) {
+      try {
+        if (!outfit) return;
+        currentUnlockOutfit = outfit;
+        $("unlock-title").textContent = `Pappu unlocked: ${outfit.name}!`;
+        drawUnlockCardCanvas(outfit);
+        $("unlock-modal").classList.add("visible");
+      } catch (_) {}
+    }
 
     // Best fail of the day
     function getBestToday() {
@@ -5491,12 +6755,20 @@
     }
     function updateBestToday(stats) {
       const cur = getBestToday();
-      if (stats.score > cur.score) {
-        const next = { date: todayKey(), dist: stats.dist, spins: stats.spins, airTime: stats.airTime, score: stats.score, caption: stats.caption };
+      const newDist = stats.dist > cur.dist;
+      const newScore = stats.score > cur.score;
+      if (newScore || newDist) {
+        const next = {
+          date: todayKey(),
+          dist: Math.max(cur.dist, stats.dist),
+          spins: newScore ? stats.spins : cur.spins,
+          airTime: newScore ? stats.airTime : cur.airTime,
+          score: Math.max(cur.score, stats.score),
+          caption: newScore ? stats.caption : cur.caption
+        };
         safeStorage.set("bestToday", next);
-        return true;
       }
-      return false;
+      return newScore;
     }
 
     function refreshTitleMeta() {
@@ -5505,6 +6777,10 @@
         ? `Best fail today: ${b.dist.toFixed(1)} m · ${b.spins} spins · Score ${b.score}`
         : `Best fail today: Crash to set a score!`;
       $("btn-zone-pick").textContent = `Zone ${currentZoneIdx + 1}: ${ZONES[currentZoneIdx].name}`;
+      const dBtn = $("btn-daily");
+      if (dBtn) dBtn.textContent = playerStats.streak > 0 ? `Today's challenge · ${playerStats.streak}d` : "Today's challenge";
+      const nmIn = $("input-player-name");
+      if (nmIn && document.activeElement !== nmIn) nmIn.value = prefs.playerName;
       const hmBtn = $("btn-hard-mode");
       hmBtn.style.display = prefs.completedOnce ? "inline-flex" : "none";
       hmBtn.textContent = prefs.hardMode ? "Hard Mode: ON" : "Hard Mode: OFF";
@@ -5524,6 +6800,7 @@
       $("slider-music").value = String(Math.round(prefs.musicVol * 100));
       $("slider-sfx").value = String(Math.round(prefs.sfxVol * 100));
       document.documentElement.classList.toggle("reduce-motion", prefs.reduceMotion);
+      syncReelModeUI();
     }
 
     function showOnly(screen) {
@@ -5536,22 +6813,40 @@
       isDailyMode = daily;
       const z = ZONES[currentZoneIdx];
       applyZoneVisuals(z);
-      rng = daily ? mulberry32(hashString(todayKey() + "_" + z.id)) : Math.random;
+      if (challengeParam && !daily) {
+        activeSeed = challengeParam.seed >>> 0;
+      } else if (daily) {
+        activeSeed = hashString(todayKey() + "_" + z.id) >>> 0;
+      } else {
+        activeSeed = ((Math.random() * 0xFFFFFFFF) >>> 0) || 12345;
+      }
+      rng = mulberry32(activeSeed);
       refreshTitleMeta();
     }
 
     function resetRun(fromCheckpoint = false) {
+      clearReelCountdown();
       clearFailCardCache();
       deactivateRagdoll();
       clearObstacles();
       resetRingBuffer();
       const z = ZONES[currentZoneIdx];
+      lastFailWasFotd = false;
+      lastFailReaction = "";
       playerX = 0; targetX = 0; playerVx = 0; playerY = 0; playerVy = 0;
       playerZ = fromCheckpoint ? checkpointZ : 0;
       if (!fromCheckpoint) {
         checkpointZ = 0;
         zoneCrashes = 0;
         bestRunFailDist = 0;
+        bestCrashClip = null;
+        clipCache.win = null;
+        clipCache.fail = null;
+        challengeState.winLine = "";
+        challengeState.failLine = "";
+        challengeState.lastLine = "";
+        challengeState.highlightScore = 0;
+        challengeState.lastShareTextLen = 0;
         biryaniHealth = maxBiryaniHealth;
         runScore = 0;
         chaiCount = 0;
@@ -5597,18 +6892,23 @@
       audio.setMode("play");
       showOnly(ui.hud);
       ui.pause.classList.remove("visible");
+      syncReelModeUI();
+      updateChallengeBanner();
+      updateViewportDebug();
 
       // Brief zone start banner with optional rewarded offer
       const z = ZONES[currentZoneIdx];
       $("zone-banner-kicker").textContent = daily ? `DAILY CHALLENGE · ${todayKey()}` : (z.id === "endless" ? "BONUS MODE" : `ZONE ${currentZoneIdx + 1} OF 4`);
       $("zone-banner-title").textContent = z.name.toUpperCase();
       $("btn-reward-health").style.display = (doubleHealthUsedZone !== currentZoneIdx && ADS_CONFIG.rewarded.enabled) ? "inline-flex" : "none";
-      ui.zoneBanner.classList.add("visible");
-      clearTimeout(zoneBannerTimer);
-      zoneBannerTimer = setTimeout(() => ui.zoneBanner.classList.remove("visible"), 3600);
+      if (!prefs.reelMode) {
+        ui.zoneBanner.classList.add("visible");
+        clearTimeout(zoneBannerTimer);
+        zoneBannerTimer = setTimeout(() => ui.zoneBanner.classList.remove("visible"), 3600);
+      }
 
       // 3-second visual tutorial on very first run
-      if (!prefs.tutorialSeen) {
+      if (!prefs.tutorialSeen && !prefs.reelMode) {
         ui.tutorial.classList.add("visible");
         clearTimeout(tutTimer);
         tutTimer = setTimeout(() => {
@@ -5617,6 +6917,8 @@
           safeStorage.set("tutorialSeen", true);
         }, 3200);
       }
+
+      if (prefs.reelMode) runReelCountdown();
     }
 
     function pauseGame() {
@@ -5630,6 +6932,7 @@
     function resumeGame() {
       if (gameState !== "paused") return;
       gameState = prevStateBeforePause;
+      lastTime = performance.now();
       ui.pause.classList.remove("visible");
     }
 
@@ -5663,12 +6966,16 @@
       funeralMode = !!isFuneral;
       crashElapsed = 0;
       postCrashFrames = 0;
+      preCrashCombo = jugaadCombo;
       jugaadCombo = 0; comboTimer = 0; warnTimer = 0;
       $("hazard-warn").classList.remove("visible");
       hitStop = prefs.reduceMotion ? 0.01 : 0.055;
       shakeAmt = prefs.reduceMotion ? 0.15 : 0.72;
       zoneCrashes += 1;
       adsState.crashCount += 1;
+      playerStats.crashes += 1;
+      savePlayerStats();
+      checkOutfitUnlocks();
 
       // Silent hidden assist streak counter
       const zid = (ZONES[currentZoneIdx] || ZONES[0]).id;
@@ -5697,9 +7004,10 @@
       pappuFace.set("crosseyed");
 
       crashOrigin = { x: playerX, z: playerZ };
+      lastFailReaction = isFuneral ? "" : pickNoRepeat(SPECIAL_REACTIONS, "reaction");
       failStats = {
         dist: 0, airTime: 0, spins: 0, score: 0,
-        caption: isFuneral ? "Biryani ka funeral... RIP" : CAPTIONS[Math.floor(Math.random() * CAPTIONS.length)],
+        caption: isFuneral ? "Biryani ka funeral... RIP" : pickNoRepeat(CAPTIONS, "caption"),
         impactIdx: 0
       };
       prevHeadAngle = 0;
@@ -5711,14 +7019,47 @@
 
     function enterReplay() {
       gameState = "replay";
+      syncReelModeUI();
+      updateChallengeBanner();
       freezeReplayClip(postCrashFrames);
       failStats.dist = Math.max(1.2, failStats.dist);
       failStats.spins = Math.max(1, failStats.spins);
       failStats.score = Math.round(failStats.dist * 10 + failStats.spins * 25 + failStats.airTime * 30);
+      const failHlScore = Math.round(failStats.airTime * 35 + failStats.spins * 28 + failStats.dist * 12 + preCrashCombo * 40);
       bestRunFailDist = Math.max(bestRunFailDist, failStats.dist);
+      if (!bestCrashClip || failHlScore >= bestCrashClip.highlightScore) {
+        bestCrashClip = {
+          frames: replayFrames.slice(),
+          impactFrame: replayImpactFrame,
+          stats: { ...failStats },
+          highlightScore: failHlScore,
+          combo: preCrashCombo
+        };
+        clipCache.fail = null; // New best crash clip — re-encode on replay end
+      }
+      challengeState.selectedType = "fail";
+      challengeState.bestType = "fail";
+      challengeState.highlightScore = failHlScore;
+      challengeState.failLine = formatChallengeLine("fail", {
+        dist: failStats.dist,
+        spins: failStats.spins,
+        airTime: failStats.airTime,
+        score: failStats.score,
+        crashes: zoneCrashes
+      });
+      challengeState.lastLine = challengeState.failLine;
+      const prevBest = getBestToday();
+      lastFailWasFotd = failStats.dist > prevBest.dist;
       const isNewBest = updateBestToday(failStats);
 
       $("replay-caption").textContent = failStats.caption;
+      const fotdEl = $("fail-of-day-badge");
+      if (fotdEl) fotdEl.classList.toggle("visible", lastFailWasFotd);
+      const reactEl = $("special-reaction-badge");
+      if (reactEl) {
+        reactEl.textContent = lastFailReaction;
+        reactEl.classList.toggle("visible", !!lastFailReaction);
+      }
       $("fail-stats-line").textContent = `Pappu flew ${failStats.dist.toFixed(1)} m · ${failStats.spins} spins · ${failStats.airTime.toFixed(1)} s air`;
       const b = getBestToday();
       $("replay-best-line").textContent = isNewBest
@@ -5748,11 +7089,19 @@
       $("replay-actions").classList.add("visible");
       startPreviewAndEncode();
       // Interstitial only AFTER replay finishes!
-      maybeShowInterstitial(() => {});
+      maybeShowInterstitial(() => {
+        if (pendingUnlockOutfit) {
+          const o = pendingUnlockOutfit;
+          pendingUnlockOutfit = null;
+          setTimeout(() => showUnlockModal(o), 350);
+        }
+      });
     }
 
     function enterResultScreen() {
       gameState = "result";
+      syncReelModeUI();
+      updateChallengeBanner();
       audio.setMode("fanfare");
       audio.setEngine(false, 0);
       audio.cheer();
@@ -5760,6 +7109,15 @@
       // Clear silent hidden assist on clean finish & unlock next zone / Hard Mode!
       zoneFailStreak[z.id] = 0;
       safeStorage.set("zoneFailStreak", zoneFailStreak);
+      playerStats.deliveries += 1;
+      playerStats.totalDist += Math.max(0, z.length < 99999 ? z.length : playerZ);
+      if (isDailyMode) {
+        updateDailyStreak();
+        playerStats.bestDailyDist = Math.max(playerStats.bestDailyDist, Math.floor(runScore));
+      }
+      savePlayerStats();
+      checkOutfitUnlocks();
+
       if (currentZoneIdx + 1 > prefs.unlockedZone) {
         prefs.unlockedZone = Math.min(ZONES.length - 1, currentZoneIdx + 1);
         safeStorage.set("unlockedZone", prefs.unlockedZone);
@@ -5780,43 +7138,149 @@
       };
       const [qText, faceExpr] = quotes[starsCount];
       customerFace.set(faceExpr);
+
+      // Draw customer avatar into food-delivery review header
+      try {
+        const av = $("result-cust-canvas");
+        if (av) {
+          const g = av.getContext("2d");
+          g.clearRect(0, 0, av.width, av.height);
+          g.save();
+          g.scale(0.5, 0.5);
+          drawFace(g, faceExpr, "#DC9B6A", true);
+          g.restore();
+        }
+        const reviewers = ["Sharma ji", "Hostel Gang", "Chachi", "Hungry Bro", "Office Squad"];
+        const rNameEl = $("result-cust-name");
+        if (rNameEl) rNameEl.textContent = reviewers[Math.floor(Math.random() * reviewers.length)];
+      } catch (_) {}
+
+      // Challenge win/lose verdict against friend's score
+      const verdictEl = $("result-challenge-verdict");
+      if (verdictEl) {
+        const myScore = Math.floor(runScore);
+        if (challengeParam && challengeParam.beat !== null) {
+          const won = myScore >= challengeParam.beat;
+          verdictEl.className = "review-verdict visible " + (won ? "win" : "lose");
+          verdictEl.textContent = won
+            ? `YOU BEAT ${challengeParam.name.toUpperCase()}! (${myScore} vs ${challengeParam.beat}) — Full hero entry!`
+            : `${challengeParam.name} won (${myScore} vs ${challengeParam.beat}) — Ek aur round banta hai!`;
+        } else {
+          verdictEl.className = "review-verdict";
+          verdictEl.textContent = "";
+        }
+      }
+
       $("result-zone-tag").textContent = `${z.name.toUpperCase()} · COMPLETE`;
       $("result-stars").textContent = "★".repeat(starsCount) + "☆".repeat(5 - starsCount);
       $("result-quote").textContent = qText;
       $("result-meta").textContent = `Biryani ${pct}% · Score ${Math.floor(runScore)} · Chai ${chaiCount} · Best fail ${bestRunFailDist.toFixed(1)} m`;
       $("btn-next-zone").textContent = currentZoneIdx < 3 ? `Next: ${ZONES[currentZoneIdx + 1].name}` : "Play Endless Chaos";
+      const nmIn = $("input-player-name");
+      if (nmIn) nmIn.value = prefs.playerName;
       spawnBurst(0, 3.8, z.length + 2.5, 42, [0xFFB703, 0xE91E63, 0x00BCD4, 0x4CAF50, 0xFFF8E7], 8.0, 1.8, 0.9, 6);
       resultOrbitYaw = 0.25;
       resultOrbitPitch = 0.2;
+
+      // Auto-pick best challenge clip: Win if 4+ stars, else best Fail clip (if any)
+      const hasFail = !!(bestCrashClip && bestCrashClip.frames && bestCrashClip.frames.length >= 4);
+      const bestType = (starsCount >= 4 || !hasFail) ? "win" : "fail";
+      challengeState.bestType = bestType;
+      challengeState.selectedType = bestType;
+      challengeState.winLine = formatChallengeLine("win", { score: Math.floor(runScore), crashes: zoneCrashes, stars: starsCount, pct });
+      if (hasFail && !challengeState.failLine) {
+        challengeState.failLine = formatChallengeLine("fail", {
+          dist: bestCrashClip.stats.dist,
+          spins: bestCrashClip.stats.spins,
+          airTime: bestCrashClip.stats.airTime,
+          score: bestCrashClip.stats.score,
+          crashes: zoneCrashes
+        });
+      }
+      challengeState.lastLine = bestType === "win" ? challengeState.winLine : challengeState.failLine;
+      challengeState.highlightScore = bestType === "win"
+        ? Math.round(winClip.bestScore || runScore)
+        : Math.round(bestCrashClip ? bestCrashClip.highlightScore : 0);
+
       showOnly(ui.result);
-      startWinGifCapture(starsCount, pct, runScore, qText);
+      try {
+        const wt = $("chal-thumb-win");
+        const wCtx = wt && wt.getContext("2d");
+        if (wCtx) {
+          wCtx.fillStyle = "#00ACC1";
+          wCtx.fillRect(0, 0, wt.width, wt.height);
+          wCtx.save();
+          wCtx.translate(5, 20);
+          wCtx.scale(44 / 256, 44 / 256);
+          drawFace(wCtx, faceExpr, "#DC9B6A", true);
+          wCtx.restore();
+        }
+        if (!hasFail) {
+          const ft = $("chal-thumb-fail");
+          const fCtx = ft && ft.getContext("2d");
+          if (fCtx) { fCtx.fillStyle = "#26283E"; fCtx.fillRect(0, 0, ft.width, ft.height); }
+        }
+      } catch (_) {}
+      syncChallengeButtons();
+
+      // Pre-build the selected challenge clip right away so tapping Challenge a friend is instant!
+      if (bestType === "fail" && clipCache.fail) {
+        applyCachedClipToCard("fail");
+      } else if (bestType === "fail") {
+        winClip.winScore = Math.round(runScore);
+        winClip.winPct = pct;
+        winClip.winStars = starsCount;
+        winClip.winQuote = qText.replace(/^"|"$/g, "");
+        failCard.gen++;
+        stopCardTimers();
+        failCard.mode = "crash";
+        $("result-card-status").textContent = "Rendering best fail clip...";
+        $("result-card-prog-fill").style.width = "8%";
+        startNativeClipPass("crash", CLIP_W, CLIP_H, VIDEO_BPS, false);
+      } else {
+        startWinGifCapture(starsCount, pct, runScore, qText);
+      }
+      if (pendingUnlockOutfit) {
+        const o = pendingUnlockOutfit;
+        pendingUnlockOutfit = null;
+        setTimeout(() => showUnlockModal(o), 650);
+      }
     }
 
     // =========================================================================
     // INPUT HANDLING (one-thumb drag to steer, tap to jump, swipe orbit)
     // =========================================================================
-    let pointerActive = false, pStartX = 0, pStartY = 0, pLastX = 0, pLastY = 0, pDownTime = 0, pMoved = 0;
+    let pointerActive = false, activePointerId = null, pStartX = 0, pStartY = 0, pLastX = 0, pLastY = 0, pDownTime = 0, pMoved = 0;
     const keys = { left: false, right: false };
 
+    function getRealScreenWidth() {
+      return Math.max(240, (window.visualViewport && window.visualViewport.width) || window.innerWidth || ui.stage.clientWidth || 360);
+    }
+
     function handlePointerDown(e) {
-      if (e.target.closest && e.target.closest("button, a, #save-share-sheet")) return;
+      if (e.target.closest && e.target.closest("button, a, input, #save-share-sheet")) return;
+      if (pointerActive && activePointerId !== null && e.pointerId !== activePointerId) return;
       audio.init();
       pointerActive = true;
+      activePointerId = e.pointerId;
       pStartX = pLastX = e.clientX;
       pStartY = pLastY = e.clientY;
       pDownTime = performance.now();
       pMoved = 0;
+      try { if (ui.stage.setPointerCapture) ui.stage.setPointerCapture(e.pointerId); } catch (_) {}
     }
 
     function handlePointerMove(e) {
       if (!pointerActive) return;
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
       const dx = e.clientX - pLastX;
       const dy = e.clientY - pLastY;
       pLastX = e.clientX; pLastY = e.clientY;
       pMoved += Math.abs(dx) + Math.abs(dy);
 
       if (gameState === "playing") {
-        const sensitivity = 10.5 / Math.max(300, ui.stage.clientWidth);
+        // Scaled by the real screen width across the entire steering range
+        const sensitivity = 9.5 / getRealScreenWidth();
         targetX = Math.max(-3.8, Math.min(3.8, targetX - dx * sensitivity));
         if (ui.tutorial.classList.contains("visible") && pMoved > 22) {
           ui.tutorial.classList.remove("visible");
@@ -5832,19 +7296,32 @@
       }
     }
 
-    function handlePointerUp() {
+    function handlePointerUp(e) {
       if (!pointerActive) return;
+      if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
       const dur = performance.now() - pDownTime;
       if (gameState === "playing" && pMoved < 14 && dur < 260) {
         jumpBuffer = 0.14;
       }
+      try { if (activePointerId !== null && ui.stage.releasePointerCapture) ui.stage.releasePointerCapture(activePointerId); } catch (_) {}
       pointerActive = false;
+      activePointerId = null;
     }
 
     ui.stage.addEventListener("pointerdown", handlePointerDown);
+    ui.stage.addEventListener("pointermove", handlePointerMove);
+    ui.stage.addEventListener("pointerup", handlePointerUp);
+    ui.stage.addEventListener("pointercancel", handlePointerUp);
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);
     window.addEventListener("pointercancel", handlePointerUp);
+
+    // Block page scroll/zoom & long-press menus outside scrollable modal sheets
+    ui.shell.addEventListener("touchmove", (e) => {
+      if (e.target.closest && e.target.closest(".result-card, .modal-card, .save-share-card, .film-bar.bottom")) return;
+      e.preventDefault();
+    }, { passive: false });
+    ui.stage.addEventListener("contextmenu", (e) => e.preventDefault());
 
     window.addEventListener("keydown", (e) => {
       if (e.code === "ArrowLeft" || e.code === "KeyA") { keys.left = true; e.preventDefault(); }
@@ -5867,6 +7344,58 @@
     // UI button bindings
     $("btn-play").onclick = () => startZone(currentZoneIdx, false, false);
     $("btn-daily").onclick = () => startZone(0, true, false);
+    $("btn-outfits").onclick = openOutfitsModal;
+    $("btn-outfits-pause").onclick = openOutfitsModal;
+    $("btn-outfits-close").onclick = () => $("outfits-modal").classList.remove("visible");
+    $("btn-reel-pause").onclick = () => {
+      prefs.reelMode = !prefs.reelMode;
+      safeStorage.set("reelMode", prefs.reelMode);
+      syncReelModeUI();
+      showToast(prefs.reelMode ? "Reel mode ON — clean clip!" : "Reel mode OFF");
+    };
+    $("btn-challenge-fail").onclick = () => shareChallenge(Math.round(failStats.score || runScore), false);
+    $("btn-challenge-friend").onclick = () => shareChallenge(Math.floor(runScore), true);
+    $("chal-pick-win").onclick = () => selectChallengeClipType("win");
+    $("chal-pick-fail").onclick = () => selectChallengeClipType("fail");
+    $("input-player-name").addEventListener("input", (e) => {
+      const clean = sanitizeName(e.target.value);
+      prefs.playerName = clean;
+      safeStorage.set("playerName", clean);
+    });
+    $("btn-unlock-share").onclick = () => {
+      try {
+        const cv = $("unlock-card-canvas");
+        const name = currentUnlockOutfit ? currentUnlockOutfit.name : "New Outfit";
+        const url = getCleanBaseUrl();
+        const text = `Pappu unlocked: ${name}! Play: ${url}`;
+        if (cv && cv.toBlob && navigator.canShare) {
+          cv.toBlob((blob) => {
+            if (blob) {
+              const file = new File([blob], "pappu-unlock.png", { type: "image/png" });
+              if (navigator.canShare({ files: [file] }) && navigator.share) {
+                navigator.share({ files: [file], title: "Pappu Delivery Express", text }).catch(() => {});
+                return;
+              }
+            }
+            if (navigator.share) navigator.share({ title: "Pappu Delivery Express", text, url }).catch(() => {});
+            else showToast("Unlock card ready!");
+          }, "image/png");
+          return;
+        }
+        if (navigator.share) navigator.share({ title: "Pappu Delivery Express", text, url }).catch(() => {});
+        else showToast("Unlock shared!");
+      } catch (_) {
+        showToast("Could not share unlock.");
+      }
+    };
+    $("btn-unlock-close").onclick = () => {
+      if (currentUnlockOutfit) {
+        prefs.activeOutfit = currentUnlockOutfit.id;
+        safeStorage.set("activeOutfit", currentUnlockOutfit.id);
+        applyActiveOutfit();
+      }
+      $("unlock-modal").classList.remove("visible");
+    };
     $("btn-zone-pick").onclick = () => setZone((currentZoneIdx + 1) % ZONES.length, false);
     $("btn-motion-title").onclick = $("btn-motion-pause").onclick = () => {
       prefs.reduceMotion = !prefs.reduceMotion;
@@ -5889,14 +7418,17 @@
     $("btn-resume").onclick = resumeGame;
     $("btn-restart-zone").onclick = () => startZone(currentZoneIdx, isDailyMode, false);
     $("btn-pause-home").onclick = $("btn-replay-home").onclick = () => {
+      clearReelCountdown();
       deactivateRagdoll();
       ui.pause.classList.remove("visible");
       audio.setMode("idle");
       audio.setEngine(false, 0);
       gameState = "title";
+      syncReelModeUI();
       resetRun(false);
       showOnly(ui.title);
       refreshTitleMeta();
+      updateChallengeBanner();
     };
     $("btn-horn").onclick = () => { audio.init(); audio.horn(); showFloatSticker("PEEP-PEEP!", 74, 72, "#FFB703"); };
     $("btn-retry").onclick = () => startZone(currentZoneIdx, isDailyMode, false);
@@ -5944,19 +7476,112 @@
 
     document.addEventListener("visibilitychange", () => {
       audio.setTabHidden(document.hidden);
-      if (document.hidden && gameState === "playing") pauseGame();
+      if (document.hidden) {
+        if (gameState === "playing" || gameState === "crashing") pauseGame();
+      } else {
+        lastTime = performance.now();
+        scheduleResize(120);
+      }
+    });
+    window.addEventListener("pagehide", () => {
+      audio.setTabHidden(true);
+      if (gameState === "playing" || gameState === "crashing") pauseGame();
     });
 
-    // Resize handling
+    // Floating Fullscreen toggle (auto-hidden when API is unsupported, e.g. iOS Safari)
+    const isInIframe = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+    function canUseFullscreen() {
+      const el = document.documentElement;
+      const supported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+      const hasFn = !!(el.requestFullscreen || el.webkitRequestFullscreen);
+      return supported && hasFn;
+    }
+    function syncFullscreenButton() {
+      if (!ui.fullscreenBtn) return;
+      if (!canUseFullscreen()) {
+        ui.fullscreenBtn.classList.remove("available");
+        return;
+      }
+      ui.fullscreenBtn.classList.add("available");
+      const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      ui.fullscreenBtn.textContent = active ? "✕" : "⛶";
+      ui.fullscreenBtn.setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen");
+    }
+    if (ui.fullscreenBtn) {
+      ui.fullscreenBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        try {
+          const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+          if (active) {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } else {
+            const el = document.documentElement;
+            if (el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+          }
+        } catch (_) {}
+      });
+    }
+    document.addEventListener("fullscreenchange", () => { syncFullscreenButton(); scheduleResize(120); });
+    document.addEventListener("webkitfullscreenchange", () => { syncFullscreenButton(); scheduleResize(120); });
+    syncFullscreenButton();
+
+    // Dynamic viewport height (--vh fallback for 100dvh), iframe-safe sizing & debounced resize
+    function updateViewportUnit() {
+      const vv = window.visualViewport;
+      const h = Math.max(1, (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 640);
+      document.documentElement.style.setProperty("--vh", (h * 0.01) + "px");
+      ui.shell.style.height = Math.round(h) + "px";
+      return h;
+    }
+
+    function updateViewportDebug() {
+      if (!IS_SHARE_DEBUG || !ui.viewportDebug) return;
+      const vv = window.visualViewport;
+      const vvTxt = vv ? `${Math.round(vv.width)}x${Math.round(vv.height)}` : "n/a";
+      const dpr = (window.devicePixelRatio || 1).toFixed(2);
+      const cw = renderer.domElement.width, ch = renderer.domElement.height;
+      const cssW = Math.round(ui.stage.clientWidth), cssH = Math.round(ui.stage.clientHeight);
+      let safeTxt = "0,0,0,0";
+      if (ui.safeProbe) {
+        const cs = getComputedStyle(ui.safeProbe);
+        safeTxt = `${Math.round(parseFloat(cs.paddingTop) || 0)},${Math.round(parseFloat(cs.paddingRight) || 0)},${Math.round(parseFloat(cs.paddingBottom) || 0)},${Math.round(parseFloat(cs.paddingLeft) || 0)}`;
+      }
+      const chalDbg = IS_SHARE_DEBUG ? ` clip:${challengeState.selectedType || "-"} hl:${Math.round(challengeState.highlightScore || 0)} shareLen:${challengeState.lastShareTextLen || 0}` : "";
+      ui.viewportDebug.textContent =
+        `win:${window.innerWidth}x${window.innerHeight} vv:${vvTxt} dpr:${dpr}(cap:${(baseCapDpr * resScale).toFixed(2)}) canvas:${cssW}x${cssH}(${cw}x${ch}) safe(TRBL):${safeTxt} iframe:${isInIframe ? "YES" : "NO"} seed:${activeSeed} chal:${challengeParam ? challengeParam.beat + "/" + (challengeParam.name || "-") : "none"} streak:${playerStats.streak} outfit:${prefs.activeOutfit}${chalDbg}`;
+      ui.viewportDebug.classList.add("visible");
+    }
+
+    let resizeTimer = 0;
+    function scheduleResize(delayMs = 100) {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(onResize, delayMs);
+    }
+
+    // Resize handling (uses own window/visualViewport size so Blogger iframes fit perfectly)
     function onResize() {
+      updateViewportUnit();
       const w = Math.max(1, ui.stage.clientWidth);
       const h = Math.max(1, ui.stage.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(baseCapDpr * resScale);
+      renderer.setPixelRatio(Math.min(1.5, baseCapDpr * resScale));
       renderer.setSize(w, h, false);
+      updateViewportDebug();
     }
-    window.addEventListener("resize", onResize);
+
+    window.addEventListener("resize", () => scheduleResize(100));
+    window.addEventListener("orientationchange", () => scheduleResize(300));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => scheduleResize(100));
+      window.visualViewport.addEventListener("scroll", () => { updateViewportUnit(); updateViewportDebug(); });
+    }
+    window.addEventListener("load", () => {
+      onResize();
+      setTimeout(onResize, 500);
+    });
 
     // =========================================================================
     // MAIN LOOP, AUTO QUALITY SCALER & SOFTWARE-WEBGL PACING
@@ -6052,20 +7677,147 @@
       simTime += dt;
       skyDome.position.set(playerX, 0, playerZ);
       cloudsGroup.position.z = playerZ * 0.92;
-
       if (gameState === "title") {
-        // Living title backdrop!
+        // Still scooter menu: no riding, no moving road — slow cinematic orbit/sway/zoom + funny expressions
+        skyDome.position.set(0, 0, 0);
+        cloudsGroup.position.z = 0;
         playerRoot.visible = true;
         playerRoot.position.set(0, 0, 0);
-        poseRidingRig(Math.sin(simTime * 1.4) * 0.25, simTime, 0.25, 0, 100);
-        pappuFace.set(Math.sin(simTime * 0.7) > 0.5 ? "smug" : "normal");
-        camera.position.set(Math.sin(simTime * 0.45) * 2.4, 2.75, 4.9);
-        camera.lookAt(0, 1.45, 0);
+        playerRoot.rotation.set(0, 0, 0);
+        playerShadow.position.set(0, 0.03, 0);
+        // Idle pose: wheels stopped (time = 0), tiny breathing/head motion added below
+        poseRidingRig(0, 0, 0, 0, 100);
+
+        // Cycling funny facial expressions with small head & body animations
+        const exprCycle = simTime % 10.0;
+        let expr = "normal", headTilt = 0, headNod = 0, headYaw = 0, bodyBob = 0;
+        if ((exprCycle > 1.2 && exprCycle < 1.38) || (exprCycle > 5.4 && exprCycle < 5.56)) {
+          // Quick startled blink
+          expr = "shocked";
+          headNod = -0.1;
+          bodyBob = 0.035;
+        } else if (exprCycle >= 1.38 && exprCycle < 3.4) {
+          // Smug nod
+          expr = "smug";
+          headTilt = 0.14 + Math.sin(simTime * 3.0) * 0.04;
+          headNod = Math.sin(simTime * 2.2) * 0.05;
+          headYaw = 0.12;
+        } else if (exprCycle >= 3.4 && exprCycle < 5.4) {
+          // Cross-eyed goof wobble
+          expr = "crosseyed";
+          headTilt = Math.sin(simTime * 7.5) * 0.09;
+          headNod = 0.07;
+          bodyBob = Math.sin(simTime * 5.0) * 0.018;
+        } else if (exprCycle >= 5.56 && exprCycle < 7.6) {
+          // Tongue out cheeky sway
+          expr = "tongue";
+          headTilt = -0.13 + Math.sin(simTime * 4.2) * 0.06;
+          headYaw = Math.sin(simTime * 2.6) * 0.14;
+          bodyBob = Math.abs(Math.sin(simTime * 4.2)) * 0.028;
+        } else {
+          // Normal idle breathe
+          expr = "normal";
+          headTilt = Math.sin(simTime * 1.4) * 0.05;
+          bodyBob = Math.sin(simTime * 2.1) * 0.016;
+        }
+        pappuFace.set(expr);
+        pParts.torso.position.y = 1.38 + bodyBob;
+        pParts.torso.rotation.z = headTilt * 0.35;
+        pParts.head.position.y = 2.22 + bodyBob * 1.35;
+        pParts.head.rotation.set(0.06 + headNod, headYaw, headTilt);
+        pParts.scarf.rotation.set(0.18 + Math.sin(simTime * 3.2) * 0.06, Math.sin(simTime * 1.8) * 0.09, 0);
+
+        const asp = camera.aspect || 1;
+        let titleFov, baseCamZ, camY, lookY, swayAmp;
+        if (asp < 1.0) {
+          titleFov = asp < 0.58 ? 58 : 56;
+          baseCamZ = 5.45 + Math.max(0, 0.55 - asp) * 2.2;
+          camY = 2.3;
+          lookY = 2.05;
+          swayAmp = 0.65;
+        } else {
+          titleFov = asp > 1.6 ? 50 : 53;
+          baseCamZ = 5.25 + (asp > 1.5 ? 0.2 : 0);
+          camY = 2.28;
+          lookY = 2.02;
+          swayAmp = 0.72;
+        }
+        if (Math.abs(camera.fov - titleFov) > 0.2) {
+          camera.fov = titleFov;
+          camera.updateProjectionMatrix();
+        }
+        // Slow cinematic orbit, sway, and gentle zoom in/out (stays clear of title above Pappu's head)
+        const orbitAngle = Math.sin(simTime * 0.36) * 0.22;
+        const zoomOffset = Math.sin(simTime * 0.28) * 0.16;
+        const camDist = baseCamZ + zoomOffset;
+        const camX = Math.sin(orbitAngle) * camDist * 0.68 + Math.sin(simTime * 0.52) * swayAmp * 0.25;
+        const camZ = Math.cos(orbitAngle) * camDist;
+        const camBobY = camY + Math.sin(simTime * 0.42) * 0.06;
+        camera.position.set(camX, camBobY, camZ);
+        camera.lookAt(0, lookY, 0);
+
+        // Update ?debug=1 face & title overlap boxes
+        if (IS_SHARE_DEBUG) {
+          const fb = $("debug-face-box"), tb = $("debug-title-box");
+          const fl = $("debug-face-lbl"), tl = $("debug-title-lbl");
+          const brandEl = $("title-brand-block");
+          if (fb && tb && brandEl) {
+            camera.updateMatrixWorld();
+            const stageRect = ui.stage.getBoundingClientRect();
+            const sw = stageRect.width || 1, sh = stageRect.height || 1;
+            pParts.head.getWorldPosition(_headPos);
+            const pts = [
+              [-0.52, -0.46, 0.44], [0.52, -0.46, 0.44],
+              [-0.52,  0.66, 0.44], [0.52,  0.66, 0.44],
+              [-0.52, -0.46,-0.44], [0.52, -0.46,-0.44],
+              [-0.52,  0.66,-0.44], [0.52,  0.66,-0.44]
+            ];
+            let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+            for (let i = 0; i < pts.length; i++) {
+              _fcProj.set(_headPos.x + pts[i][0], _headPos.y + pts[i][1], _headPos.z + pts[i][2]).project(camera);
+              const sx = (_fcProj.x * 0.5 + 0.5) * sw;
+              const sy = (-_fcProj.y * 0.5 + 0.5) * sh;
+              if (sx < minX) minX = sx; if (sx > maxX) maxX = sx;
+              if (sy < minY) minY = sy; if (sy > maxY) maxY = sy;
+            }
+            fb.style.left = Math.round(minX) + "px";
+            fb.style.top = Math.round(minY) + "px";
+            fb.style.width = Math.max(4, Math.round(maxX - minX)) + "px";
+            fb.style.height = Math.max(4, Math.round(maxY - minY)) + "px";
+            fb.classList.add("visible");
+            if (fl) fl.textContent = `FACE ${Math.round((minY / sh) * 100)}–${Math.round((maxY / sh) * 100)}%`;
+
+            const br = brandEl.getBoundingClientRect();
+            const tx = br.left - stageRect.left, ty = br.top - stageRect.top;
+            const tw = br.width, th = br.height;
+            tb.style.left = Math.round(tx) + "px";
+            tb.style.top = Math.round(ty) + "px";
+            tb.style.width = Math.max(4, Math.round(tw)) + "px";
+            tb.style.height = Math.max(4, Math.round(th)) + "px";
+            const overlaps = !(tx >= maxX || tx + tw <= minX || ty >= maxY || ty + th <= minY);
+            tb.classList.toggle("overlap", overlaps);
+            tb.classList.add("visible");
+            const gapPct = Math.round(((minY - (ty + th)) / sh) * 100);
+            if (tl) tl.textContent = overlaps ? "TITLE OVERLAP!" : `TITLE ${Math.round((ty / sh) * 100)}–${Math.round(((ty + th) / sh) * 100)}% (gap:${gapPct}%)`;
+          }
+        }
         updateParticles(dt);
         return;
+      } else if (IS_SHARE_DEBUG) {
+        const fb = $("debug-face-box"), tb = $("debug-title-box");
+        if (fb) fb.classList.remove("visible");
+        if (tb) tb.classList.remove("visible");
       }
 
       if (gameState === "playing") {
+        if (reelCountdownActive) {
+          playerRoot.visible = true;
+          poseRidingRig(0, simTime, 0.25, 0, biryaniHealth);
+          camera.position.set(playerX, 4.4, playerZ - 8.2);
+          camera.lookAt(playerX, 2.0, playerZ + 8);
+          updateParticles(dt);
+          return;
+        }
         const z = ZONES[currentZoneIdx];
         const assistActive = (zoneFailStreak[z.id] || 0) >= 3;
         const speedMult = (assistActive ? 0.9 : 1.0) * (prefs.hardMode ? 1.18 : 1.0);
@@ -6302,8 +8054,12 @@
           captureFrame(false, pappuFace.get());
         }
 
-        // Camera choreography (chase + jump side cam + crowd lift + speed FOV)
-        const baseFov = 62 + Math.min(14, (playerSpeed - 14) * 1.1) - (nearMissZoom > 0 ? 5 : 0);
+        // Camera choreography adapted to portrait & landscape so Pappu, road & obstacles stay visible
+        const asp = camera.aspect || 1;
+        const portraitExtraFov = asp < 0.75 ? Math.min(16, (0.75 - asp) * 38) : (asp > 1.3 ? -4 : 0);
+        const portraitDistAdd = asp < 0.75 ? Math.min(3.4, (0.75 - asp) * 8.2) : 0;
+        const portraitLiftAdd = asp < 0.75 ? Math.min(1.1, (0.75 - asp) * 2.4) : 0;
+        const baseFov = 62 + portraitExtraFov + Math.min(14, (playerSpeed - 14) * 1.1) - (nearMissZoom > 0 ? 5 : 0);
         camera.fov += (baseFov - camera.fov) * Math.min(1, dt * 6);
         camera.updateProjectionMatrix();
         if (nearMissZoom > 0) nearMissZoom = Math.max(0, nearMissZoom - dt);
@@ -6311,8 +8067,8 @@
         ui.speedLines.style.opacity = prefs.reduceMotion ? "0" : String(Math.max(0, Math.min(0.85, (playerSpeed - 17.5) / 8)));
 
         const camOffX = !onGround ? (playerX >= 0 ? -4.8 : 4.8) : playerX * 0.55;
-        const camOffY = crowdNearby >= 3 ? 6.4 : (!onGround ? 3.8 : 4.7);
-        const camOffZ = !onGround ? -6.2 : -9.0;
+        const camOffY = (crowdNearby >= 3 ? 6.4 : (!onGround ? 3.8 : 4.7)) + portraitLiftAdd;
+        const camOffZ = (!onGround ? -6.2 : -9.0) - portraitDistAdd;
         _camPos.set(camOffX, camOffY + playerY * 0.45, playerZ + camOffZ);
         camera.position.lerp(_camPos, Math.min(1, dt * 6.5));
         if (shakeAmt > 0) {
@@ -6320,7 +8076,7 @@
           camera.position.y += (Math.random() - 0.5) * shakeAmt;
           shakeAmt = Math.max(0, shakeAmt - dt * 2.4);
         }
-        _camLook.set(playerX * 0.65, 1.4 + playerY * 0.5, playerZ + 8.5);
+        _camLook.set(playerX * 0.65, 1.4 + playerY * 0.5, playerZ + 8.5 + portraitDistAdd * 0.4);
         camera.lookAt(_camLook);
 
         // Check finish line
@@ -6465,27 +8221,33 @@
       const dt = Math.min(0.05, Math.max(0.001, (t - lastTime) / 1000));
       lastTime = t;
       updateAutoQuality(dt);
-      if (gameState !== "paused") stepWorld(dt);
-      renderer.render(scene, camera);
-      if (gameState === "replay" && failCard.capturing && !failCard.captureDone) {
-        captureFailCardFrame(dt, replayDuration > 0 ? replayTime / replayDuration : 0);
-      } else if (gameState === "playing") {
-        captureLivePlayFrame(dt);
-      } else if (gameState === "result" && winClip.capturingResult) {
-        captureWinResultFrame(dt);
+      if (!contextLost) {
+        if (gameState !== "paused") stepWorld(dt);
+        renderer.render(scene, camera);
+        if (gameState === "replay" && failCard.capturing && !failCard.captureDone) {
+          captureFailCardFrame(dt, replayDuration > 0 ? replayTime / replayDuration : 0);
+        } else if (gameState === "playing") {
+          captureLivePlayFrame(dt);
+        } else if (gameState === "result" && winClip.capturingResult) {
+          captureWinResultFrame(dt);
+        }
       }
       if (isSoftwareGl) afterDraw(() => tick(performance.now()));
       else frameId = requestAnimationFrame(tick);
     }
 
-    // Boot!
+    // Boot! (Set container size before first render, keep loading screen full size until ready)
+    updateViewportUnit();
     syncPrefButtons();
+    applyActiveOutfit();
     setZone(0, false);
     resetRun(false);
+    updateChallengeBanner();
     onResize();
     renderer.render(scene, camera);
     ui.loading.classList.remove("visible");
     showOnly(ui.title);
+    setTimeout(onResize, 500);
     if (isSoftwareGl) afterDraw(() => tick(performance.now()));
     else frameId = requestAnimationFrame(tick);
   })();
